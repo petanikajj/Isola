@@ -1,0 +1,403 @@
+import AppKit
+import SwiftUI
+
+/// Borderless panel that floats over the menu bar. Nothing in it takes text, so it only becomes key if a control
+/// asks for it: hovering the notch must not take the keyboard away from the app being typed in.
+private final class NotchPanel: NSPanel {
+    weak var model: IslandModel?
+    override var canBecomeKey: Bool { model?.state == .expanded }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Buttons work on the first click although the panel isn't key.
+private final class IslandHostingView: NSHostingView<AnyView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+final class NotchWindowController {
+    private let model: IslandModel
+    private let preferences: Preferences
+    private let media: MediaService
+    private let panel = NotchPanel(contentRect: .zero,
+                                   styleMask: [.borderless, .nonactivatingPanel],
+                                   backing: .buffered, defer: false)
+    private var screen: NSScreen?
+    private var geometry: NotchGeometry?
+    private var tokens: [Any] = []          // event monitors + notification observers (live for app lifetime)
+    private var hoverTask: Task<Void, Never>?
+    private var hoverHapticTask: Task<Void, Never>?
+    private var closeTask: Task<Void, Never>?
+    private var visibilityTask: Task<Void, Never>?
+    private var dragChangeCount = 0         // drag pasteboard count at mouse-down
+    private var isFileDrag = false
+    private var dragStartedInside = false
+    private let dragPasteboard = NSPasteboard(name: .drag)
+    private var swipe = IslandSwipe()
+    private var swipeActive = false         // a two-finger gesture that began on the island is going on
+    private var hoverBlocked = false        // a swipe closed or used the island: no hover-open until the cursor leaves
+
+    init(model: IslandModel, preferences: Preferences, media: MediaService, rootView: AnyView) {
+        self.model = model
+        self.preferences = preferences
+        self.media = media
+
+        panel.model = model
+        panel.isFloatingPanel = true
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.isMovable = false
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.ignoresMouseEvents = true   // the mouse monitors turn this off when the cursor reaches the island
+
+        let host = IslandHostingView(rootView: rootView)
+        host.sizingOptions = []
+        // The panel is rarely key; without an always-active tracking area it gets no mouseMoved events,
+        // so the local monitor would miss the mouse leaving and leave a click-blocking dead zone.
+        panel.acceptsMouseMovedEvents = true
+        host.addTrackingArea(NSTrackingArea(rect: .zero,
+                                            options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                            owner: host, userInfo: nil))
+        panel.contentView = host
+    }
+
+    func start() {
+        reposition()
+        installMouseMonitors()
+
+        let center = NotificationCenter.default
+        tokens.append(center.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                         object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reposition() }
+        })
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            tokens.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleVisibilityUpdate() }
+            })
+        }
+        model.style = preferences.islandStyle
+        observePreferences()
+    }
+
+    // MARK: Geometry
+
+    private func reposition() {
+        guard let (screen, geometry) = NotchGeometry.current() else {
+            self.screen = nil
+            self.geometry = nil
+            hide()
+            return
+        }
+        self.screen = screen
+        self.geometry = geometry
+        model.notchSize = geometry.notchRect.size
+
+        let size = CGSize(width: IslandModel.maxExpandedWidth(notchHeight: geometry.notchRect.height) + 80,
+                          height: IslandModel.maxExpandedHeight(notchHeight: geometry.notchRect.height) + 40)
+        panel.setFrame(CGRect(x: geometry.notchRect.midX - size.width / 2,
+                              y: geometry.screenFrame.maxY - size.height,
+                              width: size.width, height: size.height), display: true)
+        updateVisibility()
+        if let hit = hitRects() { panel.ignoresMouseEvents = !(isInside(hit) || model.isFileDragActive) }
+    }
+
+    // MARK: Mouse
+
+    private func installMouseMonitors() {
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .mouseExited, .leftMouseDown, .leftMouseDragged, .leftMouseUp]
+        tokens.append(NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+            let type = event.type
+            MainActor.assumeIsolated { self?.handleMouse(type) }
+        } as Any)
+        tokens.append(NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            let type = event.type
+            MainActor.assumeIsolated { self?.handleMouse(type) }
+            return event
+        } as Any)
+        tokens.append(NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            nonisolated(unsafe) let scroll = event
+            return MainActor.assumeIsolated { self?.swallowsScroll(scroll) == true } ? nil : event
+        } as Any)
+    }
+
+    /// Where the cursor counts as "on the island". Usually one padded rect; for the open Floating card it is
+    /// the card plus a notch-wide bridge, so the empty menu-bar strip beside the notch stays clickable.
+    private func hitRects() -> [CGRect]? {
+        guard let geometry else { return nil }
+        let island = geometry.islandRect(size: model.size)
+        if model.style == .floating, model.state == .expanded {
+            let inset = model.notchSize.height + 6
+            let card = CGRect(x: island.minX - 12, y: island.minY - 12,
+                              width: island.width + 24, height: island.height - inset + 12)
+            let bridge = CGRect(x: geometry.notchRect.minX - 6, y: card.maxY,
+                                width: geometry.notchRect.width + 12, height: inset)
+            return [card, bridge]
+        }
+        // 8 pt covers the hover "squish" growth (4 pt tall, a little more with spring overshoot).
+        let pad: CGFloat = model.state == .expanded ? 12 : 8
+        return [island.insetBy(dx: -pad, dy: -pad)]
+    }
+
+    private func isInside(_ rects: [CGRect], at p: CGPoint = NSEvent.mouseLocation) -> Bool {
+        rects.contains { $0.contains(p) }
+    }
+
+    private func handleMouse(_ type: NSEvent.EventType) {
+        guard panel.isVisible, let hit = hitRects() else { return }
+        trackFileDrag(type)
+        // A drag that began on the island (the seek bar, a Shelf file) stays with it wherever the cursor goes.
+        let dragging = dragStartedInside && NSEvent.pressedMouseButtons & 1 != 0
+        let inside = isInside(hit) || model.isFileDragActive || dragging
+        panel.ignoresMouseEvents = !inside
+        let hovering = inside && model.state != .expanded
+        if model.isHovering != hovering {
+            model.isHovering = hovering
+            hoverHapticTask?.cancel()
+            // Only tick if the cursor rests on the island for a moment, not when it sweeps past the notch
+            // on its way across the menu bar (and never for a file drag).
+            if hovering, !model.isFileDragActive {
+                hoverHapticTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    guard !Task.isCancelled, let self, self.model.isHovering else { return }
+                    Haptics.play(.hover, self.preferences)
+                }
+            }
+        }
+
+        if type == .leftMouseDown {
+            if inside {
+                if preferences.openOnClick && model.state != .expanded { expand() }
+            } else if model.state == .expanded {
+                collapse()
+                return
+            }
+        }
+
+        if inside {
+            cancelClose()
+            model.isPinnedOpen = false
+            if model.state != .expanded, preferences.openOnHover, hoverTask == nil, !swipeActive, !hoverBlocked {
+                hoverTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(self?.preferences.hoverDelay ?? 0.15))
+                    guard !Task.isCancelled, let self else { return }
+                    self.hoverTask = nil
+                    if self.model.state != .expanded { self.expand() }
+                }
+            }
+        } else {
+            cancelHover()
+            hoverBlocked = false
+            if swipeActive { swipeActive = false; media.pull = 0 }   // the gesture's end went to another window
+            if model.state == .expanded, !model.isFileDragActive, !model.isPinnedOpen, closeTask == nil {
+                closeTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(0.35))
+                    guard !Task.isCancelled, let self else { return }
+                    self.closeTask = nil
+                    if !self.model.isPinnedOpen { self.collapse() }
+                }
+            }
+        }
+    }
+
+    /// A file drag started elsewhere: the drag pasteboard changed since mouse-down and carries file URLs.
+    /// Never relies on seeing the mouse-up: a drop or Esc inside a drag session swallows it, so the
+    /// button state is checked on every event instead (otherwise the drop zone could get stuck open).
+    private func trackFileDrag(_ type: NSEvent.EventType) {
+        let drag = dragPasteboard
+        if type == .leftMouseDown {
+            dragChangeCount = drag.changeCount
+            isFileDrag = false
+            // A drag that starts on the island is a Shelf file being dragged out, not an incoming one.
+            dragStartedInside = hitRects().map { isInside($0) } ?? false
+        }
+        if NSEvent.pressedMouseButtons & 1 == 0 {
+            isFileDrag = false
+            if model.isFileDragActive { model.isFileDragActive = false }
+            return
+        }
+        guard type == .leftMouseDragged else { return }
+        if !isFileDrag, !dragStartedInside, drag.changeCount != dragChangeCount, drag.types?.contains(.fileURL) == true {
+            isFileDrag = true
+        }
+        let near = isFileDrag && preferences.isEnabled(.shelf)
+            && (geometry?.islandRect(size: model.size).insetBy(dx: -40, dy: -40).contains(NSEvent.mouseLocation) ?? false)
+        if model.isFileDragActive != near { model.isFileDragActive = near }
+        guard near else { return }
+        panel.ignoresMouseEvents = false
+        cancelClose()
+        if model.state != .expanded { expand() }
+    }
+
+    // MARK: Swipes
+
+    /// Two-finger swipes arrive as scroll events, and the panel gets them while the cursor is over the island.
+    /// True keeps the event from the views: a gesture is the island's from its first event on. If the widget strip
+    /// saw the start, AppKit would let it track the rest by itself and no more events would come by here.
+    private func swallowsScroll(_ event: NSEvent) -> Bool {
+        guard preferences.swipeGestures, event.hasPreciseScrollingDeltas, event.window === panel else { return false }
+        guard event.momentumPhase == [], !event.phase.contains(.mayBegin) else { return true }
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            swipeActive = false
+            media.pull = 0
+            return true
+        }
+        guard panel.isVisible, NSEvent.pressedMouseButtons == 0, !model.isFileDragActive, !isFileDrag,
+              let hit = hitRects(), isInside(hit, at: panel.convertPoint(toScreen: event.locationInWindow)) else { return false }
+        if event.phase.contains(.began) {
+            swipe.begin()
+            swipeActive = true
+            cancelHover()   // resting on the notch opens it; a swipe should decide instead
+            return true
+        }
+        guard swipeActive, event.phase.contains(.changed) else { return false }
+        let canSkip = preferences.isEnabled(.media) && media.nowPlaying != nil
+        let direction = swipe.move(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY,
+                                   inverted: event.isDirectionInvertedFromDevice)
+        // The cover follows the fingers; when the swipe counts it leaves from where they are, exactly as after a click.
+        if direction == nil { media.pull = canSkip && !media.coverGone ? swipe.pull : 0 }
+        guard let direction, let action = IslandSwipe.action(for: direction, state: model.state, canSkip: canSkip) else { return true }
+        // Without this the cursor, still resting on the island, would open it again a moment later.
+        if action == .close || action != .open && model.state != .expanded { hoverBlocked = true }
+        switch action {
+        case .open: expand()
+        case .close: collapse()
+        case .next: media.next()
+        case .previous: media.previous()
+        }
+        return true
+    }
+
+    private func cancelHover() { hoverTask?.cancel(); hoverTask = nil }
+    private func cancelClose() { closeTask?.cancel(); closeTask = nil }
+
+    private func expand() {
+        cancelHover()
+        model.expand()
+    }
+
+    private func collapse() {
+        cancelHover()
+        cancelClose()
+        model.collapse()
+        // The island just shrank; let clicks pass through if the mouse is no longer over it.
+        if let hit = hitRects() {
+            let inside = isInside(hit)
+            panel.ignoresMouseEvents = !inside
+            model.isHovering = inside   // no hover haptic: the cursor never left
+        }
+    }
+
+    // MARK: Fullscreen visibility
+
+    private func observePreferences() {
+        withObservationTracking {
+            _ = preferences.fullscreenBehavior
+            _ = preferences.fullscreenAllowedBundleIDs
+            _ = preferences.islandStyle
+        } onChange: { [weak self] in
+            // onChange fires before the new value lands, so hop to the next turn.
+            Task { @MainActor [weak self] in
+                self?.model.style = self?.preferences.islandStyle ?? .notch
+                self?.updateVisibility()
+                self?.observePreferences()
+            }
+        }
+    }
+
+    /// Re-check now and once more after the space/app switch animation settles.
+    private func scheduleVisibilityUpdate() {
+        updateVisibility()
+        visibilityTask?.cancel()
+        visibilityTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.7))
+            guard !Task.isCancelled else { return }
+            self?.updateVisibility()
+        }
+    }
+
+    private func updateVisibility() {
+        guard let screen else { hide(); return }
+        let visible: Bool
+        switch preferences.fullscreenBehavior {
+        case .show: visible = true
+        case .hide: visible = !fullscreen(on: screen).active
+        case .perApp:
+            let (active, app) = fullscreen(on: screen)
+            visible = !active || (app?.bundleIdentifier).map(preferences.fullscreenAllowedBundleIDs.contains) == true
+        }
+        if visible {
+            panel.orderFrontRegardless()
+            model.isShown = true
+        } else {
+            hide()
+        }
+    }
+
+    private func hide() {
+        cancelHover()
+        cancelClose()
+        hoverHapticTask?.cancel()
+        panel.orderOut(nil)
+        panel.ignoresMouseEvents = true
+        model.isShown = false
+        model.isHovering = false
+        model.isFileDragActive = false
+        swipeActive = false
+        media.pull = 0
+        if model.state == .expanded { model.collapse() }
+    }
+
+    /// Whether something is fullscreen on `screen`, and which app. The app comes from the screen's front window, not
+    /// from the frontmost app, which may be on another display.
+    private func fullscreen(on screen: NSScreen) -> (active: Bool, app: NSRunningApplication?) {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                              kCGNullWindowID) as? [[String: Any]] ?? []
+        guard let primary = NSScreen.screens.first else { return (false, nil) }
+        // AppKit (origin bottom-left) -> CoreGraphics (origin top-left of the primary screen).
+        let f = screen.frame
+        let cgFrame = CGRect(x: f.minX, y: primary.frame.maxY - f.maxY, width: f.width, height: f.height)
+        let front = list.lazy.compactMap { info -> (pid: pid_t, bounds: CGRect)? in
+            guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, info[kCGWindowLayer as String] as? Int == 0,
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { return nil }
+            return (pid, bounds)
+        }.first { Self.covers($0.bounds, cgFrame) }
+        // Fullscreen windows start below the notch, so their frame looks like a zoomed window's: ask the space.
+        // Games may instead cover the whole screen with a borderless window in a normal space.
+        return (FullscreenSpace.isCurrent(on: screen) || front?.bounds == cgFrame,
+                front.flatMap { NSRunningApplication(processIdentifier: $0.pid) } ?? NSWorkspace.shared.frontmostApplication)
+    }
+
+    /// At least a third of the screen: one side of a split view counts, a toolbar strip doesn't.
+    static func covers(_ window: CGRect, _ screen: CGRect) -> Bool {
+        let common = window.intersection(screen)
+        return !common.isNull && common.width * common.height >= screen.width * screen.height / 3
+    }
+}
+
+/// Asks the window server (private, so looked up at runtime) whether a screen's current space is a fullscreen one.
+enum FullscreenSpace {
+    private typealias Connection = @convention(c) () -> Int32
+    private typealias Spaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+
+    static func isCurrent(on screen: NSScreen) -> Bool {
+        let handle = UnsafeMutableRawPointer(bitPattern: -2)   // RTLD_DEFAULT
+        guard let connection = dlsym(handle, "CGSMainConnectionID"), let copy = dlsym(handle, "CGSCopyManagedDisplaySpaces"),
+              let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(number)?.takeRetainedValue(),
+              let displays = unsafeBitCast(copy, to: Spaces.self)(unsafeBitCast(connection, to: Connection.self)())?
+                  .takeRetainedValue() as? [[String: Any]] else { return false }
+        return isFullscreen(displays, displayID: CFUUIDCreateString(nil, uuid) as String)
+    }
+
+    /// Type 4 is a fullscreen space. Without "Displays have separate Spaces" there is one entry, named "Main".
+    static func isFullscreen(_ displays: [[String: Any]], displayID: String) -> Bool {
+        let display = displays.first { $0["Display Identifier"] as? String == displayID }
+            ?? displays.first { $0["Display Identifier"] as? String == "Main" }
+        return (display?["Current Space"] as? [String: Any])?["type"] as? Int == 4
+    }
+}

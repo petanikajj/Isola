@@ -1,0 +1,56 @@
+#!/bin/zsh
+# isola-hook claude <working|waiting|done>   (hook JSON on stdin supplies the project via "cwd")
+# isola-hook command <exit> <seconds>           (the command on stdin; older snippets pass it as arguments)
+# Fire-and-forget: always exits 0 so it never slows or breaks the caller.
+
+# Never relaunch a quit Isola (open would), and don't mistake another user's for ours.
+/usr/bin/pgrep -qx -U $UID Isola || exit 0
+
+# Isola writes this token when Developer Activities is on; URLs without it are ignored.
+token=$(/bin/cat "$HOME/Library/Application Support/Isola/hook-token" 2>/dev/null)
+[[ -n $token ]] || exit 0
+
+# Only the start of stdin matters and a tool's result can be megabytes: take one chunk, drop the rest.
+zmodload zsh/system
+input=
+if [[ ! -t 0 && ( $1 == claude || $# -lt 4 ) ]]; then
+  sysread -t 1 -s 65536 input && /bin/cat >/dev/null
+fi
+
+enc() { print -rn -- "${1[1,200]}" | /usr/bin/perl -pe 's/([^A-Za-z0-9._~-])/sprintf("%%%02X",ord($1))/ge' }
+
+case $1 in
+  claude)
+    state=$2
+    [[ $state == (working|waiting|done|ended) ]] || exit 0
+    field() { print -rn -- "$input" | /usr/bin/perl -ne 'BEGIN { $k = shift @ARGV } if (/"$k"\s*:\s*"((?:[^"\\]|\\.)*)"/) { print $1; exit }' $1 }
+    project="Claude Code"
+    cwd=$(field cwd)
+    [[ -n $cwd ]] && project=${cwd:t}
+    # Claude also notifies a minute after it finished (idle_prompt) and on things that need no answer.
+    # Filtered here too: an older snippet has no matcher.
+    if [[ $state == waiting ]]; then
+      case $(field notification_type) in
+        idle_prompt) state=idle ;;
+        ''|*permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input) ;;
+        *) exit 0 ;;
+      esac
+    fi
+    /usr/bin/open -g "isola://claude?state=$state&project=$(enc "$project")&token=$token" &
+    ;;
+  command)
+    secs=${3%%.*}   # SECONDS can be a float in the user's shell
+    [[ $2 == <-> && $secs == <-> ]] || exit 0
+    # Only the program and, for tools known to have them, a plain subcommand ("npm run", "swift build"):
+    # arguments can hold secrets, and the URL is briefly visible in the process list.
+    cmd=${*:4}
+    words=(${(z)${cmd:-$input}})
+    while [[ $words[1] =~ '^[A-Za-z_][A-Za-z0-9_]*=' ]]; do shift words; done   # skip leading VAR=value
+    label=$words[1]
+    tools=(npm npx yarn pnpm bun deno swift cargo go git gh make just docker kubectl terraform brew pip pip3 gem bundle
+           rails rake dotnet mvn gradle pod fastlane)
+    [[ -n ${tools[(re)$label]} && $words[2] =~ '^[A-Za-z0-9_.]+$' ]] && label+=" $words[2]"
+    /usr/bin/open -g "isola://command?exit=$2&seconds=$secs&cmd=$(enc "$label")&token=$token" &
+    ;;
+esac
+exit 0

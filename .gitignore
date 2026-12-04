@@ -1,0 +1,24 @@
+*.xcodeproj/
+build/
+DerivedData/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+Isola/Info.plist
+Config/Local.xcconfig
+
+# Never commit signing keys, certificates, secrets or local tool settings.
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+.claude/
+# Release builds and archives
+*.zip
+*.xcarchive
+*.dSYM/

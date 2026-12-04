@@ -1,0 +1,7 @@
+// Signing. Defaults to ad-hoc so anyone can build. To sign with your own team (keeps macOS
+// permissions across rebuilds), copy Local.example.xcconfig to Local.xcconfig (git-ignored).
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

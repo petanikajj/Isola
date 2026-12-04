@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in Isola doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what Isola did instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Isola version
+      description: Settings → About.
+      placeholder: "0.1.0 (1)"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "macOS 26.1"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model
+      placeholder: "MacBook Pro 14-inch, M3"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Check screenshots for anything private first, such as song titles, notifications or file names.
