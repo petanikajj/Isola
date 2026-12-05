@@ -49,6 +49,27 @@ After that Isola opens normally, and a short guide walks you through the basics 
 
 Your settings and permissions stay as they were.
 
+### Uninstalling
+
+1. If you set up Developer Activities, remove Isola's lines from `~/.zshrc` and Isola's hooks from `~/.claude/settings.json` first. Otherwise your terminal shows an error after long commands once Isola is gone.
+2. If **Open Isola when you log in** is on, turn it off in Settings → General.
+3. Quit Isola (menu bar icon → Quit Isola) and drag `Isola.app` from Applications to the Trash.
+
+That removes the app. To remove its data too, open Finder, choose **Go → Go to Folder…**, and move each of these to the Trash if it exists:
+
+- `~/Library/Application Support/Isola` (clipboard history, focus stats, and the `Received` and `Models` folders: keep any files you want from those two first)
+- `~/Library/Caches/app.isola.Isola`
+- `~/Library/HTTPStorages/app.isola.Isola`
+- `~/Library/Logs/Isola`
+
+Then, in Terminal, remove its settings, its permissions and the Notch-to-Notch key. A "does not exist" or "could not be found" message just means there was nothing to remove.
+
+```sh
+defaults delete app.isola.Isola
+tccutil reset All app.isola.Isola
+security delete-generic-password -s app.isola.notchshare
+```
+
 ## Build
 
 Builds are ad-hoc signed by default. To sign with your own Apple team (so macOS keeps Accessibility and other permissions across rebuilds), copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and set your team ID; that file is git-ignored. A free Apple ID team works.
