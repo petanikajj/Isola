@@ -51,7 +51,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var features: [Feature] {
         switch self {
         case .island: Self.inIsland + Self.activities
-        case .widgets: [.calendar, .reminders, .clipboard, .keepAwake, .cameraMirror, .focusCoach, .translate, .ai, .devActivities, .macCare]
+        case .widgets: [.calendar, .reminders, .clipboard, .keepAwake, .cameraMirror, .focusCoach, .translate, .ai, .devActivities, .macCare, .appVolume]
         case .menubar: [.menuBarStats, .liveInfo]
         default: []
         }
@@ -163,6 +163,7 @@ extension Feature {
         case .focusCoach: .indigo
         case .liveInfo: .cyan
         case .macCare: .yellow
+        case .appVolume: .orange
         }
     }
 

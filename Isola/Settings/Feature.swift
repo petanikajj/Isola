@@ -2,7 +2,7 @@ import Foundation
 
 enum Feature: String, CaseIterable, Identifiable, Codable {
     case media, systemHUD, shelf, notifications, calendar, reminders, menuBarStats, clipboard, keepAwake, cameraMirror,
-         liveInfo, ai, devActivities, notchShare, smartContext, focusCoach, translate, macCare, downloads
+         liveInfo, ai, devActivities, notchShare, smartContext, focusCoach, translate, macCare, downloads, appVolume
 
     var id: String { rawValue }
 
@@ -27,6 +27,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .translate: "Translate & Define"
         case .macCare: "Mac Care"
         case .downloads: "Downloads"
+        case .appVolume: "App Volume"
         }
     }
 
@@ -51,6 +52,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .translate: "character.book.closed.fill"
         case .macCare: "wand.and.sparkles"
         case .downloads: "arrow.down.circle.fill"
+        case .appVolume: "slider.vertical.3"
         }
     }
 
@@ -75,6 +77,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .translate: "Select text and press ⌃⌥D to translate or define it."
         case .macCare: "Keyboard cleaning mode, app uninstaller and cleanup."
         case .downloads: "Safari downloads in the island; finished files land on the Shelf."
+        case .appVolume: "A volume slider and mute button for each app playing sound."
         }
     }
 
@@ -100,7 +103,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .media, .shelf, .calendar, .reminders, .clipboard, .keepAwake, .cameraMirror,
              .ai, .focusCoach, .translate, .devActivities, .macCare,
-             .liveInfo, .menuBarStats: true   // the panel's Weather and Usage tabs
+             .liveInfo, .menuBarStats, .appVolume: true   // the panel's Weather and Usage tabs
         default: false
         }
     }

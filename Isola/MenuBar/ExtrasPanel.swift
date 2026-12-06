@@ -158,6 +158,7 @@ struct ExtrasPanel: View {
         case .liveInfo: WeatherPopover()
         case .menuBarStats: UsageWidget()
         case .macCare: MacCareWidget()
+        case .appVolume: AppVolumeWidget()
         default: EmptyView()
         }
     }

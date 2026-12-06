@@ -62,7 +62,9 @@ private func channelVolumes(_ id: AudioDeviceID) -> [Float] {
 
 enum AudioDevices {
     /// UID prefix of the device the visualizer listens through (AudioVisualizer); not an output anyone can pick.
-    static let visualizerUID = "app.isola.visualizer."
+    static let visualizerUID = ownUIDPrefix + "visualizer."
+    /// Every device Isola makes for itself (visualizer, app volume) starts with this; they are never listed as outputs.
+    static let ownUIDPrefix = "app.isola."
 
     static func outputDevices() -> [AudioDevice] {
         var addr = address(kAudioHardwarePropertyDevices)
@@ -76,7 +78,7 @@ enum AudioDevices {
             var streamSize: UInt32 = 0
             guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &streamSize) == noErr, streamSize > 0 else { return nil }
             let uid = readString(id, kAudioDevicePropertyDeviceUID) ?? ""
-            guard !uid.hasPrefix(visualizerUID) else { return nil }
+            guard !uid.hasPrefix(ownUIDPrefix) else { return nil }
             return AudioDevice(id: id, uid: uid, name: readString(id, kAudioObjectPropertyName) ?? "Unknown",
                                transport: transport(id))
         }

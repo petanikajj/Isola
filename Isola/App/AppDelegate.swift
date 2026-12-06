@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var reminders: RemindersService?
     private var clipboard: ClipboardStore?
     private var keepAwake: KeepAwake?
+    private var appVolumes: AppVolumes?
     private var notifications: NotificationMirror?
     private var stats: SystemStats?
     private var weather: WeatherService?
@@ -65,11 +66,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let reminders = RemindersService(preferences: preferences)
         let clipboard = ClipboardStore(model: model, preferences: preferences)
         let keepAwake = KeepAwake(model: model, preferences: preferences)
+        let appVolumes = AppVolumes(preferences: preferences)
         let notifications = NotificationMirror(model: model, preferences: preferences)
         self.calendar = calendar
         self.reminders = reminders
         self.clipboard = clipboard
         self.keepAwake = keepAwake
+        self.appVolumes = appVolumes
         self.notifications = notifications
         let stats = SystemStats(model: model, preferences: preferences)
         let weather = WeatherService(model: model, preferences: preferences)
@@ -129,6 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .environment(reminders)
                 .environment(clipboard)
                 .environment(keepAwake)
+                .environment(appVolumes)
                 .environment(focusCoach)
                 .environment(translate)
                 .environment(ai)
@@ -222,6 +226,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     activity.duration = 1.9
                     self?.model.post(activity)
                     try? await Task.sleep(for: .seconds(2.6))
+                }
+            }
+        }
+        // --test-volume <app name> <0...1> sets an app's level, as its App Volume slider would.
+        if let i = args.firstIndex(of: "--test-volume"), args.indices.contains(i + 2), let level = Float(args[i + 2]) {
+            let name = args[i + 1]
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                for app in Set(AudioProcesses.current().map(\.app)) where NSRunningApplication(processIdentifier: app)?.localizedName == name {
+                    appVolumes.setLevel(level, for: app)
                 }
             }
         }

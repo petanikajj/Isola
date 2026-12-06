@@ -2,7 +2,7 @@ import Foundation
 
 /// The panel's tabs. Widgets that belong together share one; a widget without company keeps its own name and icon.
 enum PanelTab: String, CaseIterable, Identifiable {
-    case today, weather, clipboard, assistant, tools, system, developer
+    case today, weather, clipboard, assistant, tools, system, sound, developer
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum PanelTab: String, CaseIterable, Identifiable {
         case .assistant: [.ai, .translate]
         case .tools: [.keepAwake, .focusCoach, .cameraMirror]
         case .system: [.menuBarStats, .macCare]
+        case .sound: [.appVolume]
         case .developer: [.devActivities]
         }
     }
@@ -31,7 +32,7 @@ enum PanelTab: String, CaseIterable, Identifiable {
         case .assistant: "Assistant"
         case .tools: "Tools"
         case .system: "System"
-        case .weather, .clipboard, .developer: shown.first?.panelTitle ?? ""
+        case .weather, .clipboard, .sound, .developer: shown.first?.panelTitle ?? ""
         }
     }
 
