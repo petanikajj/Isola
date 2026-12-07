@@ -48,6 +48,25 @@ final class SettingsTests {
         #expect(p.widgetOrder == [.media, .clipboard, .translate, .shelf, .calendar, .reminders, .keepAwake])
     }
 
+    @Test func aTabDroppedOnAnotherTakesItsPlace() {
+        func fresh() -> Preferences {
+            let p = Preferences(defaults: box.make())
+            p.enabledFeatures = [.calendar, .liveInfo, .clipboard, .keepAwake, .macCare]
+            return p
+        }
+        let start = fresh().panelTabs
+        #expect(start.count == 5)
+        // Every tab can go to every place, first and last included.
+        for dragged in start { for target in start {
+            let p = fresh()
+            var expected = start
+            expected.remove(at: expected.firstIndex(of: dragged)!)
+            expected.insert(dragged, at: start.firstIndex(of: target)!)
+            p.movePanelTab(dragged, onto: target)
+            #expect(p.panelTabs == expected, "\(dragged) onto \(target)")
+        } }
+    }
+
     @Test func tabSymbolsExist() {
         for tab in PanelTab.allCases {
             #expect(NSImage(systemSymbolName: tab.symbol(tab.features), accessibilityDescription: nil) != nil, "\(tab)")

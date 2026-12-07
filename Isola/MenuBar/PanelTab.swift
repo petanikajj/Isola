@@ -61,4 +61,11 @@ extension Preferences {
         let slots = Set(panelWidgets)
         widgetOrder = widgetOrder.map { slots.contains($0) ? (next.next() ?? $0) : $0 }
     }
+
+    /// A tab dropped on another takes its place; the ones between shift over.
+    func movePanelTab(_ dragged: PanelTab, onto target: PanelTab) {
+        let tabs = panelTabs
+        guard let from = tabs.firstIndex(of: dragged), let to = tabs.firstIndex(of: target), from != to else { return }
+        movePanelTabs(from: [from], to: to > from ? to + 1 : to)
+    }
 }

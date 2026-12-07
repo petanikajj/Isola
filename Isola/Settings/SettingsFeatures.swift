@@ -125,6 +125,8 @@ struct WidgetsPage: View {
     let dev: DevActivities
     let onClearClipboard: () -> Void
     @State private var optionsFor: Feature?
+    @State private var dropTarget: PanelTab?
+    @State private var dragging: PanelTab?
 
     var body: some View {
         let tabs = preferences.panelTabs
@@ -136,21 +138,40 @@ struct WidgetsPage: View {
             }
             if !tabs.isEmpty {
                 Section {
-                    // A grouped Form is list-backed, so onMove works on the rows directly.
+                    // Explicit drag and drop: onMove in a grouped Form doesn't respond to drags on macOS.
                     ForEach(tabs) { tab in
                         let shown = preferences.panelFeatures(of: tab)
-                        HStack(spacing: 10) {
-                            SettingsIcon(symbol: tab.symbol(shown), color: shown.first?.tint ?? .gray, size: 20)
-                            Text(tab.title(shown))
-                            if shown.count > 1 {
-                                Text(shown.map(\.panelTitle).formatted(.list(type: .and, width: .narrow))).foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                        // The dropped tab lands below the target when it comes from above, otherwise above it.
+                        let below = dragging.flatMap(tabs.firstIndex(of:)).map { $0 < tabs.firstIndex(of: tab)! } ?? false
+                        PanelTabRow(tab: tab, shown: shown)
+                            .contentShape(Rectangle())
+                            .pointerStyle(.grabIdle)
+                            .onDrag {
+                                dragging = tab
+                                return NSItemProvider(object: tab.rawValue as NSString)
+                            } preview: {
+                                PanelTabRow(tab: tab, shown: shown, handle: false)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .frame(width: 260, alignment: .leading)
+                                    .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 9))
+                                    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.separator))
                             }
-                            Spacer()
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
-                        }
+                            .dropDestination(for: String.self) { items, _ in
+                                dropTarget = nil
+                                guard let dragged = items.first.flatMap(PanelTab.init(rawValue:)) else { return false }
+                                withAnimation(.snappy) { preferences.movePanelTab(dragged, onto: tab) }
+                                return true
+                            } isTargeted: { dropTarget = $0 ? tab : (dropTarget == tab ? nil : dropTarget) }
+                            // Where it will land: a line between the rows, not a tinted row.
+                            .overlay(alignment: below ? .bottom : .top) {
+                                if dropTarget == tab, dragging != tab {
+                                    Capsule().fill(Color.accentColor).frame(height: 3)
+                                        .offset(y: below ? 7 : -7)
+                                        .transition(.opacity)
+                                }
+                            }
+                            .animation(.easeOut(duration: 0.12), value: dropTarget)
                     }
-                    .onMove(perform: preferences.movePanelTabs)
                 } header: {
                     Text("Panel order")
                 } footer: {
@@ -163,6 +184,27 @@ struct WidgetsPage: View {
             FeatureOptionsSheet(feature: feature) {
                 WidgetOptions(feature: feature, preferences: preferences, dev: dev, onClearClipboard: onClearClipboard)
             }
+        }
+    }
+}
+
+/// One tab in the Panel order list, and its drag preview.
+private struct PanelTabRow: View {
+    let tab: PanelTab
+    let shown: [Feature]
+    var handle = true
+
+    var body: some View {
+        HStack(spacing: 10) {
+            SettingsIcon(symbol: tab.symbol(shown), color: shown.first?.tint ?? .gray, size: 20)
+            Text(tab.title(shown))
+            if shown.count > 1 {
+                Text(shown.map(\.panelTitle).formatted(.list(type: .and, width: .narrow)))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if handle { Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary) }
         }
     }
 }
