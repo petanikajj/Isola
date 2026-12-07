@@ -102,8 +102,8 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
     var hasWidget: Bool {
         switch self {
         case .media, .shelf, .calendar, .reminders, .clipboard, .keepAwake, .cameraMirror,
-             .ai, .focusCoach, .translate, .devActivities, .macCare,
-             .liveInfo, .menuBarStats, .appVolume: true   // the panel's Weather and Usage tabs
+             .ai, .focusCoach, .translate, .devActivities, .macCare, .appVolume,
+             .liveInfo, .menuBarStats: true   // the panel's Weather and Usage tabs
         default: false
         }
     }

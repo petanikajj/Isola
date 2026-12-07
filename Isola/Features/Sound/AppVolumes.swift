@@ -29,6 +29,7 @@ import Synchronization
     @ObservationIgnored private var watchers = 0
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var mutedLevels: [pid_t: Float] = [:]
+    @ObservationIgnored private var permissionProven = false
 
     init(preferences: Preferences) { self.preferences = preferences }
 
@@ -140,8 +141,12 @@ import Synchronization
     }
 
     /// Without the permission a tap hands over silence while the app stays muted: give the sound back.
+    /// Any sound from any tap proves the permission; after that, silence is just a paused app that keeps its
+    /// output open (browsers do for a while).
     private func checkSignal() {
-        for (app, route) in routes where !route.heardSignal && route.age > 4 && route.processesPlaying {
+        if routes.values.contains(where: \.heardSignal) { permissionProven = true }
+        guard !permissionProven else { return }
+        for (app, route) in routes where !route.heardSignal && route.age > 6 && route.processesPlaying {
             Self.log.notice("app volume: only silence from the tap; System Audio Recording is probably off")
             levels[app] = nil
             removeRoute(app)
