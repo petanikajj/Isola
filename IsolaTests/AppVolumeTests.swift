@@ -89,6 +89,11 @@ final class AppVolumeTests {
         #expect(SettingsPage.widgets.features.contains(.appVolume))
     }
 
+    @Test func systemAudioRecordingStatusCanBeRead() {
+        // macOS's privacy framework still has the functions the Permissions page reads the status with.
+        #expect(Permissions.TCC.preflight != nil && Permissions.TCC.request != nil)
+    }
+
     @Test func ownDevicesAreNeverOutputs() {
         #expect(!AudioDevices.outputDevices().contains { $0.uid.hasPrefix(AudioDevices.ownUIDPrefix) })
         #expect(AudioDevices.visualizerUID.hasPrefix(AudioDevices.ownUIDPrefix))

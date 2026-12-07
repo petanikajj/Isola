@@ -43,6 +43,26 @@ enum Permissions {
         }
     }
 
+    /// System Audio Recording has no public status API. macOS's own privacy framework answers it (private, so looked
+    /// up at run time); nil = not asked yet, or the lookup failed.
+    static var audioCapture: Bool? {
+        switch TCC.preflight?("kTCCServiceAudioCapture" as CFString, nil) {
+        case 0?: true
+        case 1?: false
+        default: nil
+        }
+    }
+
+    static func requestAudioCapture() { TCC.request?("kTCCServiceAudioCapture" as CFString, nil) { _ in } }
+
+    enum TCC {
+        static let handle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW)
+        static let preflight = handle.flatMap { dlsym($0, "TCCAccessPreflight") }
+            .map { unsafeBitCast($0, to: (@convention(c) (CFString, CFDictionary?) -> Int).self) }
+        static let request = handle.flatMap { dlsym($0, "TCCAccessRequest") }
+            .map { unsafeBitCast($0, to: (@convention(c) (CFString, CFDictionary?, @escaping @convention(block) (Bool) -> Void) -> Void).self) }
+    }
+
     private static var bluetooth: CBCentralManager?
 
     /// Creating a central is what shows macOS's Bluetooth prompt.

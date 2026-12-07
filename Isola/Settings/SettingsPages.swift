@@ -211,10 +211,11 @@ struct PermissionsPage: View {
                             Permissions.openPrivacyPane("Privacy_LocationServices")
                         }
                     }
-                    if preferences.realAudioVisualizer {
+                    if preferences.realAudioVisualizer || preferences.isEnabled(.appVolume) {
                         PermissionRow(title: "System Audio Recording", symbol: "waveform", color: .pink,
-                                      purpose: "Real levels for the Now Playing visualizer.",
-                                      granted: nil) {
+                                      purpose: "Real levels for the Now Playing visualizer, and App Volume.",
+                                      granted: Permissions.audioCapture,
+                                      request: Permissions.requestAudioCapture) {
                             Permissions.openPrivacyPane("Privacy_AudioCapture")
                         }
                     }
