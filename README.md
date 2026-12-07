@@ -108,7 +108,7 @@ Isola asks for each permission only when the feature that needs it is on. Grant 
 - **Location**: shows the weather where you are (on by default in Settings → Menu Bar; asked when you open the Weather tab). Pick a city instead to do without it.
 - **Camera**: only while the Camera Mirror widget is visible.
 - **Accessibility** also powers the experimental Notifications feature, which reads notification banners from the Notification Center UI.
-- **System Audio Recording**: only with "Real audio visualizer" on. Taps system audio to drive the visualizer with real levels. Without it, the bars are animated and need no permission.
+- **System Audio Recording**: only with "Real audio visualizer" or App Volume on. Taps system audio to drive the visualizer with real levels, and taps single apps to change their volume. Without it, the bars are animated and App Volume can't change anything.
 
 ## Now Playing
 
@@ -124,7 +124,7 @@ Off by default (Settings → Island). Running Safari downloads show as a progres
 
 ## Productivity widgets (Phase 2)
 
-Now Playing and the File Shelf live in the island. Calendar, Reminders, Weather, Usage, Clipboard, Keep Awake, Camera Mirror, AI, Focus, Translate, Developer and Mac Care open from the Isola menu bar icon: one panel whose tabs group what belongs together (Today: Calendar and Reminders; Assistant: AI and Translate; Tools: Keep Awake, Focus Coach and Camera Mirror; System: Usage and Mac Care). Their alerts still appear in the island.
+Now Playing and the File Shelf live in the island. Calendar, Reminders, Weather, Usage, Clipboard, Keep Awake, Camera Mirror, AI, Focus, Translate, Developer, Mac Care and App Volume open from the Isola menu bar icon: one panel whose tabs group what belongs together (Today: Calendar and Reminders; Assistant: AI and Translate; Tools: Keep Awake, Focus Coach and Camera Mirror; System: Usage and Mac Care; Sound: App Volume). Their alerts still appear in the island.
 
 - **Calendar**: upcoming events (next 24 h), a Join button for meeting links within 15 minutes, and a notch alert 5 minutes before and at the start of an event.
 - **Reminders**: tick off or add reminders.
@@ -133,6 +133,7 @@ Now Playing and the File Shelf live in the island. Calendar, Reminders, Weather,
 - **Keep Awake**: stop the display from sleeping for 15 minutes, 1 hour, 2 hours or until turned off.
 - **Camera Mirror**: live preview, camera on only while the widget is visible.
 - **Mac Care**: a cleaning mode that blanks the screen and locks the keyboard (press Esc five times to leave), an app uninstaller and a cleanup of caches, logs and leftovers. Everything goes to the Trash, and only after you confirm the list.
+- **App Volume** (next release, off by default): a volume slider and mute button for each app playing sound. An app at 100% is left alone; below that, macOS mutes the app and Isola plays its sound at the level you chose. Levels last until the app quits. Needs System Audio Recording.
 - **Notifications** (experimental): mirrors banners in the island via Accessibility; may break with macOS updates.
 
 ## Menu bar (Phase 3)
