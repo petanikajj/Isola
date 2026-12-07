@@ -76,7 +76,23 @@ import Testing
         try await Task.sleep(for: .milliseconds(50))
         #expect(media.visualizer.isRunning)
         media.apply(update(false))
+        #expect(media.visualizer.isRunning)    // the bars fall with the fading sound first
+        try await Task.sleep(for: .seconds(1))
         #expect(!media.visualizer.isRunning)
+    }
+
+    @Test func barsRiseFromRestAndFallSmoothly() {
+        let v = visualizer()
+        v.start()
+        v.publish([1, 1, 1, 1, 1])
+        let first = v.levels[0]
+        #expect(first > 0 && first < 1)   // the first reading doesn't jump to full height
+        v.publish([0, 0, 0, 0, 0])
+        #expect(v.levels[0] > 0.3)        // nor does silence drop it flat in one frame
+        v.stop()
+        v.start()
+        #expect(v.levels == [0, 0, 0, 0, 0])   // a known-good tap starts at rest, not with animated bars
+        v.stop()
     }
 
     // MARK: Now Playing

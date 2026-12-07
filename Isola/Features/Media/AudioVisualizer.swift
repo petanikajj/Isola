@@ -35,6 +35,8 @@ import OSLog
         let analyzer = BandAnalyzer()
         guard openTap?() ?? setUpTap(analyzer: analyzer) else { markFailed(); return }
         silentTicks = 0
+        // Known to work: the bars rest at the bottom and rise with the sound, rather than animating for a frame first.
+        if heardSignal { levels = Array(repeating: 0, count: 5) }
         publishTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(33))
@@ -77,7 +79,7 @@ import OSLog
             return
         }
         guard heardSignal else { return }   // until then the bars stay animated
-        let old = levels.count == raw.count ? levels : raw
+        let old = levels.count == raw.count ? levels : raw.map { _ in 0 }   // rise from rest, not jump
         // Fast attack, slow release.
         let next = zip(old, raw).map { $1 > $0 ? $0 + ($1 - $0) * 0.6 : $0 * 0.85 + $1 * 0.15 }
         // Skip invisible changes so SwiftUI isn't invalidated 30x a second for nothing.

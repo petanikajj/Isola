@@ -490,17 +490,21 @@ import SwiftUI
             hideTask = nil
             visualizer.start()
         } else if !playing {
-            hideTask?.cancel()
-            hideTask = nil
-            visualizer.stop()
+            // Paused: listen a moment longer so the bars fall with the fading sound instead of snapping flat.
             visualizer.resetFailure()
-        } else if visualizer.isRunning, hideTask == nil {
-            hideTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled else { return }
-                self?.hideTask = nil
-                self?.visualizer.stop()
-            }
+            stopVisualizer(after: .milliseconds(800))
+        } else {
+            stopVisualizer(after: .seconds(2))
+        }
+    }
+
+    private func stopVisualizer(after delay: Duration) {
+        guard visualizer.isRunning, hideTask == nil else { return }
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.hideTask = nil
+            self?.visualizer.stop()
         }
     }
 
