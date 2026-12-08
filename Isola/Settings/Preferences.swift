@@ -443,7 +443,7 @@ final class Preferences {
         hapticEvents = Set(hapticValues.compactMap(HapticEvent.init))
         replaceSystemHUD = defaults.object(forKey: "isola.replaceSystemHUD") as? Bool ?? true
         realAudioVisualizer = defaults.object(forKey: "isola.realAudioVisualizer") as? Bool ?? false
-        shelfOnLeft = defaults.object(forKey: "isola.shelfOnLeft") as? Bool ?? true
+        shelfOnLeft = defaults.object(forKey: "isola.shelfOnLeft") as? Bool ?? false
         airPods3D = defaults.object(forKey: "isola.airPods3D") as? Bool ?? true
 
         let limit = defaults.object(forKey: "isola.clipboardLimit") as? Int ?? 50

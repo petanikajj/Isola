@@ -11,8 +11,8 @@ struct IslandPage: View {
             Section {
                 ForEach(SettingsPage.inIsland) { FeatureRow(feature: $0, preferences: preferences) { optionsFor = $0 } }
                 Picker("Layout", selection: $preferences.shelfOnLeft) {
-                    Text("Shelf left, music right").tag(true)
                     Text("Music left, Shelf right").tag(false)
+                    Text("Shelf left, music right").tag(true)
                 }
             } header: {
                 Text("In the island")

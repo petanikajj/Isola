@@ -48,14 +48,14 @@ final class SettingsTests {
         #expect(p.widgetOrder == [.media, .clipboard, .translate, .shelf, .calendar, .reminders, .keepAwake])
     }
 
-    @Test func islandLayoutPutsTheShelfLeftUnlessChanged() {
+    @Test func islandLayoutPutsTheMusicLeftUnlessChanged() {
         let p = Preferences(defaults: box.make())
         p.enabledFeatures = [.media, .shelf]
-        #expect(p.islandWidgets == [.shelf, .media])
-        p.shelfOnLeft = false
         #expect(p.islandWidgets == [.media, .shelf])
-        p.enabledFeatures = [.media]
-        #expect(p.islandWidgets == [.media])
+        p.shelfOnLeft = true
+        #expect(p.islandWidgets == [.shelf, .media])
+        p.enabledFeatures = [.shelf]
+        #expect(p.islandWidgets == [.shelf])
     }
 
     @Test func aTabDroppedOnAnotherTakesItsPlace() {
