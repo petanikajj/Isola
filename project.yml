@@ -16,8 +16,8 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: "YES"
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     ENABLE_HARDENED_RUNTIME: "NO"
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   # Objective-C bridge to the private MediaRemote framework. Not linked into Isola:
   # the built dylib is copied into Contents/Resources and loaded at runtime.

@@ -38,7 +38,11 @@ That's all you need to run the download. Only building from source (below) needs
 
 ## Install
 
-Download `Isola-<version>.zip` from the [latest release](https://github.com/ptdsx8sw6f-ux/Isola/releases/latest) and double-click it to unzip.
+Download `Isola-<version>.zip` from the [latest release](https://github.com/ptdsx8sw6f-ux/Isola/releases/latest) and double-click it to unzip. Or, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask ptdsx8sw6f-ux/isola/isola
+```
 
 Isola isn't notarized by Apple (that needs a paid developer account), so macOS stops it the first time you open it:
 
@@ -50,7 +54,7 @@ After that Isola opens normally, and a short guide walks you through the basics 
 ### Updating
 
 1. Quit Isola (menu bar icon → Quit Isola).
-2. Unzip the new download and drag `Isola.app` into Applications, replacing the old one.
+2. Unzip the new download and drag `Isola.app` into Applications, replacing the old one (with Homebrew: `brew upgrade --cask isola`).
 3. Open it. macOS stops each new version once, so click **Open Anyway** again as above.
 
 Your settings and permissions stay as they were.
@@ -124,7 +128,7 @@ Off by default (Settings → Island). Running Safari downloads show as a progres
 
 ## Productivity widgets (Phase 2)
 
-Now Playing and the File Shelf live in the island. Calendar, Reminders, Weather, Usage, Clipboard, Keep Awake, Camera Mirror, AI, Focus, Translate, Developer, Mac Care and App Volume open from the Isola menu bar icon: one panel whose tabs group what belongs together (Today: Calendar and Reminders; Assistant: AI and Translate; Tools: Keep Awake, Focus Coach and Camera Mirror; System: Usage and Mac Care; Sound: App Volume). Their alerts still appear in the island.
+Now Playing and the File Shelf live in the island, music on the left by default (Settings → Island → Layout swaps them). Calendar, Reminders, Weather, Usage, Clipboard, Keep Awake, Camera Mirror, AI, Focus, Translate, Developer, Mac Care and App Volume open from the Isola menu bar icon: one panel whose tabs group what belongs together (Today: Calendar and Reminders; Assistant: AI and Translate; Tools: Keep Awake, Focus Coach and Camera Mirror; System: Usage and Mac Care; Sound: App Volume). Their alerts still appear in the island.
 
 - **Calendar**: upcoming events (next 24 h), a Join button for meeting links within 15 minutes, and a notch alert 5 minutes before and at the start of an event.
 - **Reminders**: tick off or add reminders.
@@ -133,7 +137,7 @@ Now Playing and the File Shelf live in the island. Calendar, Reminders, Weather,
 - **Keep Awake**: stop the display from sleeping for 15 minutes, 1 hour, 2 hours or until turned off.
 - **Camera Mirror**: live preview, camera on only while the widget is visible.
 - **Mac Care**: a cleaning mode that blanks the screen and locks the keyboard (press Esc five times to leave), an app uninstaller and a cleanup of caches, logs and leftovers. Everything goes to the Trash, and only after you confirm the list.
-- **App Volume** (next release, off by default): a volume slider and mute button for each app playing sound. An app at 100% is left alone; below that, macOS mutes the app and Isola plays its sound at the level you chose. Levels last until the app quits. Needs System Audio Recording.
+- **App Volume** (off by default): a volume slider and mute button for each app playing sound. An app at 100% is left alone; below that, macOS mutes the app and Isola plays its sound at the level you chose. Levels last until the app quits. Needs System Audio Recording.
 - **Notifications** (experimental): mirrors banners in the island via Accessibility; may break with macOS updates.
 
 ## Menu bar (Phase 3)
