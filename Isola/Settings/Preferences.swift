@@ -298,6 +298,10 @@ final class Preferences {
     var realAudioVisualizer: Bool {
         didSet { defaults.set(realAudioVisualizer, forKey: "isola.realAudioVisualizer") }
     }
+    /// The open island: the Shelf on the left and Now Playing on the right, or the other way round.
+    var shelfOnLeft: Bool {
+        didSet { defaults.set(shelfOnLeft, forKey: "isola.shelfOnLeft") }
+    }
     /// AirPods/Beats connecting show a battery circle and the model beside the notch instead of the plain peek (key kept from the 3D days).
     var airPods3D: Bool { didSet { defaults.set(airPods3D, forKey: "isola.airPods3D") } }
     static let clipboardLimits = [25, 50, 100, 200]
@@ -439,6 +443,7 @@ final class Preferences {
         hapticEvents = Set(hapticValues.compactMap(HapticEvent.init))
         replaceSystemHUD = defaults.object(forKey: "isola.replaceSystemHUD") as? Bool ?? true
         realAudioVisualizer = defaults.object(forKey: "isola.realAudioVisualizer") as? Bool ?? false
+        shelfOnLeft = defaults.object(forKey: "isola.shelfOnLeft") as? Bool ?? true
         airPods3D = defaults.object(forKey: "isola.airPods3D") as? Bool ?? true
 
         let limit = defaults.object(forKey: "isola.clipboardLimit") as? Int ?? 50

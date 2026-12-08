@@ -42,6 +42,9 @@ enum PanelTab: String, CaseIterable, Identifiable {
 }
 
 extension Preferences {
+    /// The open island's widgets, left to right, as chosen under Settings → Island → Layout.
+    var islandWidgets: [Feature] { (shelfOnLeft ? [.shelf, .media] : [.media, .shelf]).filter(isEnabled) }
+
     /// Enabled widgets that open from the menu bar panel, in panel order.
     var panelWidgets: [Feature] { visibleWidgets.filter { !$0.livesInIsland } }
 

@@ -323,8 +323,8 @@ struct IslandView: View {
     // MARK: Expanded
 
     private var widgets: [Feature] {
-        let shown = preferences.visibleWidgets.filter(\.livesInIsland)
-        return preferences.isEnabled(.smartContext) ? SmartContext.order(shown, for: smartContext) : shown
+        return preferences.isEnabled(.smartContext) ? SmartContext.order(preferences.islandWidgets, for: smartContext)
+                                                    : preferences.islandWidgets
     }
 
     private var expandedContent: some View {

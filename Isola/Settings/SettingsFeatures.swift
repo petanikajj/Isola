@@ -8,8 +8,18 @@ struct IslandPage: View {
 
     var body: some View {
         Form {
-            Section("In the island") {
+            Section {
                 ForEach(SettingsPage.inIsland) { FeatureRow(feature: $0, preferences: preferences) { optionsFor = $0 } }
+                Picker("Layout", selection: $preferences.shelfOnLeft) {
+                    Text("Shelf left, music right").tag(true)
+                    Text("Music left, Shelf right").tag(false)
+                }
+            } header: {
+                Text("In the island")
+            } footer: {
+                if preferences.isEnabled(.smartContext) {
+                    Text("Smart Context is on, so it can swap them for a moment: music first while it plays, the Shelf first in a browser.")
+                }
             }
             Section("Activities") {
                 ForEach(SettingsPage.activities) { FeatureRow(feature: $0, preferences: preferences) { optionsFor = $0 } }
