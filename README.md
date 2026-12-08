@@ -41,8 +41,11 @@ That's all you need to run the download. Only building from source (below) needs
 Download `Isola-<version>.zip` from the [latest release](https://github.com/ptdsx8sw6f-ux/Isola/releases/latest) and double-click it to unzip. Or, with [Homebrew](https://brew.sh):
 
 ```sh
+brew trust ptdsx8sw6f-ux/isola
 brew install --cask ptdsx8sw6f-ux/isola/isola
 ```
+
+Homebrew only loads taps you trust, which is what the first line does.
 
 Isola isn't notarized by Apple (that needs a paid developer account), so macOS stops it the first time you open it:
 
