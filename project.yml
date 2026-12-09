@@ -6,6 +6,11 @@ options:
   createIntermediateGroups: true
   # Keeps iCloud/File Provider from syncing (and duplicating) the generated project.
   postGenCommand: xattr -w 'com.apple.fileprovider.ignore#P' 1 Isola.xcodeproj
+packages:
+  # Installs updates: downloads the zip, checks its EdDSA signature and that it is signed like this copy, swaps the app.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.10.1"
 configFiles:
   Debug: Config/Signing.xcconfig
   Release: Config/Signing.xcconfig
@@ -48,6 +53,7 @@ targets:
       - target: IsolaMediaRemote
         link: false
         embed: false
+      - package: Sparkle
     postBuildScripts:
       - name: Copy MediaRemote bridge into Resources
         script: |
@@ -89,6 +95,10 @@ targets:
         NSDownloadsFolderUsageDescription: "Isola shows your downloads in the island and puts finished files on the Shelf."
         NSLocalNetworkUsageDescription: "Isola finds your other Macs to send files between notches."
         NSBonjourServices: ["_isola._tcp"]
+        # Isola's own daily check (Support/Updates.swift) decides when to offer an update; Sparkle only installs it.
+        SUFeedURL: https://ptdsx8sw6f-ux.github.io/Isola/appcast.xml
+        SUEnableAutomaticChecks: false
+        SUPublicEDKey: p7geaMRG64edkz27EcU2H0F11x28wALNxI55KK33Xto=
         CFBundleURLTypes:
           - CFBundleURLName: app.isola
             CFBundleURLSchemes: [isola]

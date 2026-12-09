@@ -103,3 +103,11 @@ final class SettingsTests {
     #expect(!Updates.isNewer("0.1", than: "0.1.0"))
     #expect(!Updates.isNewer("0.0.9", than: "0.1.0"))
 }
+
+@Test func sparkleOnlyInstallsSignedUpdatesAndNeverChecksOnItsOwn() {
+    let info = Bundle.main.infoDictionary ?? [:]
+    #expect((info["SUPublicEDKey"] as? String)?.count == 44)
+    #expect(info["SUEnableAutomaticChecks"] as? Bool == false)
+    #expect((info["SUFeedURL"] as? String)?.hasPrefix("https://") == true)
+    #expect(Bundle.main.url(forResource: "Sparkle-LICENSE", withExtension: "txt") != nil)
+}

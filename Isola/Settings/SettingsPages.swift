@@ -271,7 +271,7 @@ private struct PermissionRow: View {
 /// Set these once the GitHub repo and the donation page exist; each button shows only when its link is set.
 enum ProjectLinks {
     static let source = URL(string: "https://github.com/ptdsx8sw6f-ux/Isola")
-    static let donate: URL? = nil      // e.g. https://buymeacoffee.com/<you>
+    static let donate = URL(string: "https://buymeacoffee.com/petanik")
 }
 
 struct AboutPage: View {
@@ -317,7 +317,8 @@ struct AboutPage: View {
             }
             .padding(.top, 8)
             if let release = updates.available {
-                Link(destination: release.url) { Label("Isola \(release.version) is available", systemImage: "arrow.down.circle.fill") }
+                Button { updates.install() } label: { Label("Install Isola \(release.version)", systemImage: "arrow.down.circle.fill") }
+                    .buttonStyle(.borderedProminent)
                     .padding(.top, 8)
             }
             Toggle("Check for updates", isOn: $preferences.checkForUpdates)

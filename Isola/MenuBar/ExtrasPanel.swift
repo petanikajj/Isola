@@ -170,11 +170,12 @@ struct ExtrasPanel: View {
             footerButton("Settings", symbol: "gearshape.fill", action: onOpenSettings)
             Spacer()
             if let release = Updates.shared.available {
-                // A newer release: the mark becomes a link to it.
-                Link(destination: release.url) {
+                // A newer release: the mark becomes a button that installs it.
+                Button { Updates.shared.install() } label: {
                     Label("Isola \(release.version) available", systemImage: "arrow.down.circle.fill")
                         .font(.system(size: 11, weight: .semibold))
                 }
+                .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
             } else {
                 HStack(spacing: 5) {

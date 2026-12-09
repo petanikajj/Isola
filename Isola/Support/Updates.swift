@@ -1,12 +1,16 @@
-import Foundation
+import AppKit
 import Observation
+import Sparkle
 
 /// Looks up the latest GitHub release once a day (Settings → About can turn it off). The request carries no
-/// personal data. While the repo is private GitHub answers 404 and nothing shows.
+/// personal data. The "available" link then installs it with Sparkle, which reads docs/appcast.xml (written by
+/// scripts/release.sh) and only installs a zip carrying the release key's signature and this copy's code signature.
 @Observable final class Updates {
     static let shared = Updates()
 
-    struct Release: Equatable { let version: String, url: URL }
+    struct Release: Equatable { let version: String }
+    @ObservationIgnored private let feed = TestFeed()
+    @ObservationIgnored private lazy var sparkle = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: feed, userDriverDelegate: nil)
     /// A release newer than this copy, if there is one.
     private(set) var available: Release?
     private var loop: Task<Void, Never>?
@@ -17,9 +21,14 @@ import Observation
     func start() {
         loop?.cancel()
         // --test-update pretends 9.9.9 is out, to check how the links look.
-        if CommandLine.arguments.contains("--test-update"), let source = ProjectLinks.source {
-            available = Release(version: "9.9.9", url: source)
+        if CommandLine.arguments.contains("--test-update") {
+            available = Release(version: "9.9.9")
             return
+        }
+        // --test-feed <url> --test-install: install from a local appcast without a click, on quit (for testing).
+        if CommandLine.arguments.contains("--test-install") {
+            sparkle.updater.automaticallyDownloadsUpdates = true
+            sparkle.updater.checkForUpdatesInBackground()
         }
         loop = Task {
             while !Task.isCancelled {
@@ -34,9 +43,14 @@ import Observation
         guard let source = ProjectLinks.source,
               let api = URL(string: "https://api.github.com/repos" + source.path + "/releases/latest"),
               let data = try? await HTTP.get(api),
-              let release = try? JSONDecoder().decode(GitHubRelease.self, from: data),
-              let url = URL(string: release.html_url) else { return }
-        available = Self.isNewer(release.tag_name, than: Self.current) ? Release(version: Self.trim(release.tag_name), url: url) : nil
+              let release = try? JSONDecoder().decode(GitHubRelease.self, from: data) else { return }
+        available = Self.isNewer(release.tag_name, than: Self.current) ? Release(version: Self.trim(release.tag_name)) : nil
+    }
+
+    /// Shows Sparkle's window: Install Update, then Install and Relaunch.
+    func install() {
+        NSApp.activate()
+        sparkle.checkForUpdates(nil)
     }
 
     /// Compares dotted numbers, so 0.10.0 is newer than 0.9.1; a leading "v" is ignored.
@@ -50,5 +64,13 @@ import Observation
 
     nonisolated private static func trim(_ tag: String) -> String { tag.hasPrefix("v") ? String(tag.dropFirst()) : tag }
 
-    private struct GitHubRelease: Decodable { let tag_name: String, html_url: String }
+    private struct GitHubRelease: Decodable { let tag_name: String }
+
+    private final class TestFeed: NSObject, SPUUpdaterDelegate {
+        func feedURLString(for updater: SPUUpdater) -> String? {
+            let args = CommandLine.arguments
+            guard let i = args.firstIndex(of: "--test-feed"), args.indices.contains(i + 1) else { return nil }
+            return args[i + 1]
+        }
+    }
 }

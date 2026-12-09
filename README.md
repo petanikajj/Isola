@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="560" alt="The island open in the MacBook notch, skipping between two songs">
   <br>
-  <b><a href="https://github.com/ptdsx8sw6f-ux/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+
+  <b><a href="https://github.com/ptdsx8sw6f-ux/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+ · <a href="https://buymeacoffee.com/petanik">Buy me a coffee</a>
 </p>
 
 Isola is a native macOS "dynamic island" for the MacBook notch. It lives in the menu-bar-free space around the notch, expands on hover or click, and shows media, system HUDs and a file shelf. Calendar, reminders, system usage and the other widgets open from the Isola icon in the menu bar. Agent app: no Dock icon, no sandbox.
@@ -56,6 +56,8 @@ After that Isola opens normally, and a short guide walks you through the basics 
 
 ### Updating
 
+From 0.4.0 on, Isola updates itself: when a new version is out, click **Install** in the menu bar panel or in Settings → About. Isola downloads it, checks its signature, replaces itself and reopens, with no **Open Anyway** this time. Updating from 0.3.0 or earlier is done by hand, once:
+
 1. Quit Isola (menu bar icon → Quit Isola).
 2. Unzip the new download and drag `Isola.app` into Applications, replacing the old one (with Homebrew: `brew upgrade --cask isola`).
 3. Open it. macOS stops each new version once, so click **Open Anyway** again as above.
@@ -97,6 +99,8 @@ open /Applications/Isola.app
 ```
 
 The `.noindex` build folder keeps Spotlight from listing the build next to the installed app. To make the zip for a GitHub release, run `scripts/release.sh`: it strips the build and signs it with a self-signed "Isola Release" certificate, so the download doesn't carry your certificate's email address or your user folder. Create that certificate once with `scripts/make-release-cert.sh` and back it up: every release must be signed with the same one, or users lose their permissions on update. If you use Launch at login, turn it off and on once in Settings → General after the first install so it opens the copy in Applications.
+
+`release.sh` also writes `docs/appcast.xml`, which the app's Install button reads, signed with the Sparkle key in your keychain (made once with Sparkle's `generate_keys --account isola`; back it up with `generate_keys --account isola -x <file>`). Like the certificate, the key must never change, or installed copies refuse every update. To release: run `release.sh`, publish the zip as release `v<version>`, then commit and push the appcast.
 
 ## Test
 
@@ -186,7 +190,7 @@ The hook script (`isola-hook`, bundled in `Isola.app/Contents/Resources`) talks 
 - File sharing stays on the local network, encrypted with TLS using your pre-shared key; nothing goes through a server.
 - Developer activities read local hook events; the only network use is `gh` talking to GitHub.
 - No accounts, analytics or tracking. Isola only goes online to check for updates and for the widgets you turn on:
-  - Updates: once a day GitHub is asked for the latest release number. Turn it off in Settings → About.
+  - Updates: once a day GitHub is asked for the latest release number. Turn it off in Settings → About. Clicking Install downloads the release from GitHub with [Sparkle](https://sparkle-project.org); it sends no information about your Mac.
   - Weather: [Open-Meteo](https://open-meteo.com) gets the city you picked, or your location rounded to about 1 km.
   - Stocks: Yahoo Finance gets the symbols on your watchlist.
   - Sports: ESPN gets the leagues you follow.
@@ -204,6 +208,8 @@ The hook script (`isola-hook`, bundled in `Isola.app/Contents/Resources`) talks 
 
 Now Playing on macOS 15.4+ uses the perl technique pioneered by [ungive/mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD-3-Clause).
 
+Updates are installed by [Sparkle](https://sparkle-project.org) (MIT; its licence ships in the app as `Sparkle-LICENSE.txt`).
+
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the guidelines and the terms your contribution is under.
@@ -218,7 +224,7 @@ In short:
 - **You may not** sell Isola, charge for it, bundle it into something you sell, or use it in any other commercial way beyond running it.
 - **Forks** need their own name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
 - **No warranty.** Isola comes as is. Mac Care's cleanup and uninstaller only move items to the Trash, and only after you confirm the list, but check what you approve.
-- **Donations** are a thank-you. They don't buy support, features or the right to sell Isola.
+- **Donations** are a thank-you. They don't buy support, features or the right to sell Isola. If Isola is useful to you, you can [buy me a coffee](https://buymeacoffee.com/petanik).
 
 Want to use Isola commercially? Ask the author for a separate licence.
 
