@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Isola</title>
+    <item>
+      <title>Isola 0.4.0</title>
+      <pubDate>Wed, 09 Dec 2026 14:46:56 +0000</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/ptdsx8sw6f-ux/Isola/releases/download/v0.4.0/Isola-0.4.0.zip" type="application/octet-stream" sparkle:edSignature="S7z1jfmDOA7wMD1e+lEyMtMmP3kqF3sCQwynO1Peij9eP1tyi5564QtTeU5hmDJL24QvQC9N2xlkoVF79O19CA==" length="2529989"/>
+    </item>
+  </channel>
+</rss>

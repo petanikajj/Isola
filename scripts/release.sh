@@ -45,7 +45,7 @@ if codesign -d --entitlements - "$WORK/Isola.app" 2>/dev/null | grep -q get-task
 fi
 [ -f "$C/Resources/LICENSE" ] || { echo "LICENSE missing from the app; not packaging." >&2; exit 1; }
 # Stop if anything personal is left: the user folder, or an email address in a signature.
-if grep -rlaE "/Users/|@[A-Za-z0-9.-]+\.(com|net|org|cz)" "$WORK/Isola.app" | grep -v "\.car$"; then
+if grep -rlaE "/Users/|@[A-Za-z0-9.-]+\.(com|net|org|cz)" "$WORK/Isola.app" | grep -v -e "\.car$" -e "/Sparkle-LICENSE.txt$"; then  # the licence names its authors
     echo "Personal details found in the files above; not packaging." >&2
     rm -rf "$WORK"
     exit 1
