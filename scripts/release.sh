@@ -64,7 +64,7 @@ cat > docs/appcast.xml <<EOF
       <sparkle:version>$BUILD</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/ptdsx8sw6f-ux/Isola/releases/download/v$VERSION/Isola-$VERSION.zip" type="application/octet-stream" $SIGNATURE/>
+      <enclosure url="https://github.com/petanikajj/Isola/releases/download/v$VERSION/Isola-$VERSION.zip" type="application/octet-stream" $SIGNATURE/>
     </item>
   </channel>
 </rss>

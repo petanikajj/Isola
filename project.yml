@@ -21,8 +21,8 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: "YES"
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     ENABLE_HARDENED_RUNTIME: "NO"
-    MARKETING_VERSION: "0.4.0"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "0.4.1"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   # Objective-C bridge to the private MediaRemote framework. Not linked into Isola:
   # the built dylib is copied into Contents/Resources and loaded at runtime.
@@ -96,7 +96,7 @@ targets:
         NSLocalNetworkUsageDescription: "Isola finds your other Macs to send files between notches."
         NSBonjourServices: ["_isola._tcp"]
         # Isola's own daily check (Support/Updates.swift) decides when to offer an update; Sparkle only installs it.
-        SUFeedURL: https://ptdsx8sw6f-ux.github.io/Isola/appcast.xml
+        SUFeedURL: https://petanikajj.github.io/Isola/appcast.xml
         SUEnableAutomaticChecks: false
         SUPublicEDKey: p7geaMRG64edkz27EcU2H0F11x28wALNxI55KK33Xto=
         CFBundleURLTypes:

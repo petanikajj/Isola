@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="560" alt="The island open in the MacBook notch, skipping between two songs">
   <br>
-  <b><a href="https://github.com/ptdsx8sw6f-ux/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+ · <a href="https://buymeacoffee.com/petanik">Buy me a coffee</a>
+  <b><a href="https://github.com/petanikajj/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+ · <a href="https://buymeacoffee.com/petanik">Buy me a coffee</a>
 </p>
 
 Isola is a native macOS "dynamic island" for the MacBook notch. It lives in the menu-bar-free space around the notch, expands on hover or click, and shows media, system HUDs and a file shelf. Calendar, reminders, system usage and the other widgets open from the Isola icon in the menu bar. Agent app: no Dock icon, no sandbox.
@@ -38,11 +38,11 @@ That's all you need to run the download. Only building from source (below) needs
 
 ## Install
 
-Download `Isola-<version>.zip` from the [latest release](https://github.com/ptdsx8sw6f-ux/Isola/releases/latest) and double-click it to unzip. Or, with [Homebrew](https://brew.sh):
+Download `Isola-<version>.zip` from the [latest release](https://github.com/petanikajj/Isola/releases/latest) and double-click it to unzip. Or, with [Homebrew](https://brew.sh):
 
 ```sh
-brew trust ptdsx8sw6f-ux/isola
-brew install --cask ptdsx8sw6f-ux/isola/isola
+brew trust petanikajj/isola
+brew install --cask petanikajj/isola/isola
 ```
 
 Homebrew only loads taps you trust, which is what the first line does.
@@ -56,7 +56,7 @@ After that Isola opens normally, and a short guide walks you through the basics 
 
 ### Updating
 
-From 0.4.0 on, Isola updates itself: when a new version is out, click **Install** in the menu bar panel or in Settings → About. Isola downloads it, checks its signature, replaces itself and reopens, with no **Open Anyway** this time. Updating from 0.3.0 or earlier is done by hand, once:
+From 0.4.1 on, Isola updates itself: when a new version is out, click **Install** in the menu bar panel or in Settings → About. Isola downloads it, checks its signature, replaces itself and reopens, with no **Open Anyway** this time. Updating from 0.4.0 or earlier is done by hand, once (0.4.0 looked for updates at an address that moved):
 
 1. Quit Isola (menu bar icon → Quit Isola).
 2. Unzip the new download and drag `Isola.app` into Applications, replacing the old one (with Homebrew: `brew upgrade --cask isola`).

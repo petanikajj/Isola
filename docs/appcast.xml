@@ -8,7 +8,7 @@
       <sparkle:version>4</sparkle:version>
       <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/ptdsx8sw6f-ux/Isola/releases/download/v0.4.0/Isola-0.4.0.zip" type="application/octet-stream" sparkle:edSignature="S7z1jfmDOA7wMD1e+lEyMtMmP3kqF3sCQwynO1Peij9eP1tyi5564QtTeU5hmDJL24QvQC9N2xlkoVF79O19CA==" length="2529989"/>
+      <enclosure url="https://github.com/petanikajj/Isola/releases/download/v0.4.0/Isola-0.4.0.zip" type="application/octet-stream" sparkle:edSignature="S7z1jfmDOA7wMD1e+lEyMtMmP3kqF3sCQwynO1Peij9eP1tyi5564QtTeU5hmDJL24QvQC9N2xlkoVF79O19CA==" length="2529989"/>
     </item>
   </channel>
 </rss>

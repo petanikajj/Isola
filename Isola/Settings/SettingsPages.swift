@@ -270,7 +270,7 @@ private struct PermissionRow: View {
 
 /// Set these once the GitHub repo and the donation page exist; each button shows only when its link is set.
 enum ProjectLinks {
-    static let source = URL(string: "https://github.com/ptdsx8sw6f-ux/Isola")
+    static let source = URL(string: "https://github.com/petanikajj/Isola")
     static let donate = URL(string: "https://buymeacoffee.com/petanik")
 }
 
