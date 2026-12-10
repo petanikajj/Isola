@@ -3,11 +3,14 @@ import Darwin
 import Observation
 
 struct ClaudeSession: Identifiable, Equatable {
-    /// `idle` and `ended` only arrive from the hook (a minute without input, a closed session); both end up as `done`.
+    /// `idle` and `ended` only arrive from the hook (a minute without input, a closed session); idle ends up as `done`.
     enum State: String { case working, waiting, done, idle, ended }
-    var id: String { project }
+    /// Claude's session id; the project from an older hook that doesn't send one.
+    let id: String
     let project: String
     var state: State
+    /// When the current turn started: kept while Claude works or waits for an answer.
+    var started: Date
     var updated: Date
 }
 
@@ -25,6 +28,8 @@ nonisolated struct CIRun: Identifiable, Equatable {
     let conclusion: String?
     let workflow: String
     let url: String
+    var started: Date? = nil
+    var updated: Date? = nil
 
     enum Outcome { case running, passed, failed, neutral }
     var outcome: Outcome {
@@ -40,16 +45,21 @@ nonisolated struct CIRun: Identifiable, Equatable {
 nonisolated struct ListeningPort: Identifiable, Equatable {
     let port: Int
     let process: String
+    var pid: Int32 = 0
+    /// The folder the server runs from, when it is a project in the home folder ("my-app").
+    var project: String? = nil
     var id: Int { port }
+    /// Docker's backend owns every container's port: stopping it would quit Docker, not the container.
+    var canStop: Bool { pid > 0 && !process.lowercased().hasPrefix("docker") && !process.lowercased().hasPrefix("com.docker") }
 }
 
 enum DevEvent: Equatable {
-    case claude(state: ClaudeSession.State, project: String)
+    case claude(state: ClaudeSession.State, project: String, session: String? = nil)
     case command(exit: Int, seconds: Int, cmd: String)
 }
 
 /// Claude Code hooks, shell command timings (both arrive as isola:// URLs), GitHub Actions runs via `gh`,
-/// and listening dev-server ports. Everything is display-only; URLs never trigger actions.
+/// and listening dev-server ports. URLs never trigger actions; the only one is stopping a port's process when clicked.
 @Observable final class DevActivities {
     private(set) var lastCommand: CommandResult?
     private(set) var ciRuns: [CIRun] = []
@@ -88,16 +98,24 @@ enum DevEvent: Equatable {
 
     func apply(_ event: DevEvent) {
         switch event {
-        case let .claude(state, project):
-            if state == .idle || state == .ended {
-                // An interrupted or closed session sends no "done". Idle leaves a pending question alone.
-                guard let i = sessions.firstIndex(where: { $0.project == project }),
-                      state == .ended || sessions[i].state == .working else { return }
+        case let .claude(state, project, session):
+            let id = session ?? project
+            if state == .ended {
+                // Closed, cleared or resumed (which starts a new id): its row goes.
+                sessions.removeAll { $0.id == id }
+                return
+            }
+            if state == .idle {
+                // An interrupted session sends no "done". Idle leaves a pending question alone.
+                guard let i = sessions.firstIndex(where: { $0.id == id }), sessions[i].state == .working else { return }
                 sessions[i].state = .done
                 return
             }
-            sessions.removeAll { $0.project == project }
-            sessions.append(ClaudeSession(project: project, state: state, updated: .now))
+            let old = sessions.first { $0.id == id }
+            let continues = state != .done && (old?.state == .working || old?.state == .waiting)
+            sessions.removeAll { $0.id == id }
+            sessions.append(ClaudeSession(id: id, project: project, state: state,
+                                          started: continues ? old!.started : .now, updated: .now))
             sessions = Array(sessions.sorted { $0.updated > $1.updated }.prefix(8))
             switch state {
             case .working, .idle, .ended: break
@@ -136,7 +154,7 @@ enum DevEvent: Equatable {
         case "claude":
             guard let state = value("state").flatMap(ClaudeSession.State.init(rawValue:)) else { return nil }
             let project = value("project").flatMap { $0.isEmpty ? nil : $0 } ?? "Claude Code"
-            return .claude(state: state, project: project)
+            return .claude(state: state, project: project, session: value("session").flatMap { $0.isEmpty ? nil : $0 })
         case "command":
             guard let exit = value("exit").flatMap({ Int($0) }),
                   let seconds = value("seconds").flatMap({ Int($0) }), seconds >= 0 else { return nil }
@@ -151,6 +169,14 @@ enum DevEvent: Equatable {
         if seconds < 60 { return "\(seconds)s" }
         if seconds < 3600 { return "\(seconds / 60)m \(seconds % 60)s" }
         return "\(seconds / 3600)h \(seconds % 3600 / 60)m"
+    }
+
+    /// A CI run's age: "now", "5m", "3h", "2d".
+    static func ageText(_ seconds: Int) -> String {
+        if seconds < 60 { return "now" }
+        if seconds < 3600 { return "\(seconds / 60)m" }
+        if seconds < 86400 { return "\(seconds / 3600)h" }
+        return "\(seconds / 86400)d"
     }
 
     /// Runs that were known and unfinished last poll and are completed now.
@@ -211,7 +237,8 @@ enum DevEvent: Equatable {
 
     /// Parses `lsof -nP +c 0 -iTCP -sTCP:LISTEN -Fpcn` (p = pid, c = command, n = address; one p/c per process,
     /// n per socket). `path` resolves a pid to its executable path.
-    nonisolated static func parsePorts(_ output: String, path: (Int32) -> String? = { _ in nil }) -> [ListeningPort] {
+    nonisolated static func parsePorts(_ output: String, path: (Int32) -> String? = { _ in nil },
+                                       directory: (Int32) -> String? = { _ in nil }) -> [ListeningPort] {
         let ignored: Set<String> = ["ControlCenter", "rapportd", "sharingd", "AirPlayXPCHelper", "identityservicesd", "Isola"]
         var found: [Int: ListeningPort] = [:]
         var command = ""
@@ -227,11 +254,17 @@ enum DevEvent: Equatable {
                       isDevProcess(name: command, path: path(pid)),
                       let port = rest.split(separator: ":", omittingEmptySubsequences: false).last.flatMap({ Int($0) }),
                       (1024..<49152).contains(port), found[port] == nil else { continue }
-                found[port] = ListeningPort(port: port, process: command)
+                found[port] = ListeningPort(port: port, process: command, pid: pid, project: projectName(directory(pid)))
             default: break
             }
         }
         return found.values.sorted { $0.port < $1.port }
+    }
+
+    /// A working directory's name when it is inside the home folder; system folders ("/", Homebrew's var) say nothing.
+    nonisolated static func projectName(_ directory: String?, home: String = NSHomeDirectory()) -> String? {
+        guard let directory, directory.hasPrefix(home + "/") else { return nil }
+        return (directory as NSString).lastPathComponent
     }
 
     static func claudeHooksSnippet(scriptPath: String) -> String {
@@ -359,18 +392,22 @@ enum DevEvent: Equatable {
         let conclusion: String?
         let workflowName: String
         let url: String
+        let startedAt: Date?
+        let updatedAt: Date?
     }
 
     nonisolated struct FetchError: Error { var needsLogin = false }
 
     private nonisolated static func fetchRuns(gh: String, repo: String) throws(FetchError) -> [CIRun] {
-        let fields = "databaseId,status,conclusion,workflowName,url"
+        let fields = "databaseId,status,conclusion,workflowName,url,startedAt,updatedAt"
         let (status, data) = run(gh, ["run", "list", "-R", repo, "-L", "20", "--json", fields], timeout: 20) ?? (-1, Data())
-        guard status == 0, let runs = try? JSONDecoder().decode([GHRun].self, from: data) else {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard status == 0, let runs = try? decoder.decode([GHRun].self, from: data) else {
             throw FetchError(needsLogin: status == 4)   // gh's code for "not signed in"
         }
         return runs.map { CIRun(id: $0.databaseId, repo: repo, status: $0.status, conclusion: $0.conclusion,
-                                workflow: $0.workflowName, url: $0.url) }
+                                workflow: $0.workflowName, url: $0.url, started: $0.startedAt, updated: $0.updatedAt) }
     }
 
     // MARK: Ports
@@ -382,7 +419,8 @@ enum DevEvent: Equatable {
                 let found = await Task.detached { () -> [ListeningPort]? in
                     guard let (status, data) = Self.run("/usr/sbin/lsof", ["-nP", "+c", "0", "-iTCP", "-sTCP:LISTEN", "-Fpcn"], timeout: 5),
                           status == 0 else { return nil }
-                    return Self.parsePorts(String(decoding: data, as: UTF8.self), path: Self.executablePath)
+                    return Self.parsePorts(String(decoding: data, as: UTF8.self), path: Self.executablePath,
+                                           directory: Self.workingDirectory)
                 }.value
                 if let found, found != ports { ports = found }
                 try? await Task.sleep(for: .seconds(5))
@@ -395,6 +433,12 @@ enum DevEvent: Equatable {
         portTask = nil
     }
 
+    /// SIGTERM to the listening process. A watcher that started it (npm, nodemon) may start it again.
+    func stop(_ port: ListeningPort) {
+        guard port.canStop, kill(port.pid, SIGTERM) == 0 else { return }
+        ports.removeAll { $0.pid == port.pid }
+    }
+
     func open(_ port: ListeningPort) {
         if let url = URL(string: "http://localhost:\(port.port)") { NSWorkspace.shared.open(url) }
     }
@@ -404,6 +448,13 @@ enum DevEvent: Equatable {
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return nil }
         return String(decoding: buffer.prefix(Int(length)), as: UTF8.self)
+    }
+
+    private nonisolated static func workingDirectory(_ pid: Int32) -> String? {
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
+        return withUnsafeBytes(of: info.pvi_cdir.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }
 
     /// Blocking; call off-main. Returns the exit status and stdout, or nil if it couldn't be started.

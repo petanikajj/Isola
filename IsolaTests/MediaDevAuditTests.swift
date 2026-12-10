@@ -196,7 +196,7 @@ import Testing
         let dev = DevActivities(model: model, preferences: p)
         var seen: [String: [Int: String]] = [:]
         func json(_ id: Int) -> String {
-            #"echo '[{"databaseId":\#(id),"status":"completed","conclusion":"failure","workflowName":"CI","url":"https://x"}]'"#
+            #"echo '[{"databaseId":\#(id),"status":"completed","conclusion":"failure","workflowName":"CI","url":"https://x"\#(id == 2 ? #","startedAt":"2026-12-10T10:00:00Z","updatedAt":"2026-12-10T10:05:00Z""# : "")}]'"#
         }
         await dev.poll(["o/r"], gh: try gh("exit 4"), seen: &seen)
         #expect(dev.ghProblem == "Sign in with gh auth login" && dev.ciRuns.isEmpty)
@@ -209,6 +209,7 @@ import Testing
         #expect(dev.ghProblem == nil && dev.ciRuns.map(\.id) == [1])   // offline: the last result stays
         await dev.poll(["o/r"], gh: try gh(json(2)), seen: &seen)
         #expect(model.activities.map(\.id) == ["dev.ci"])
+        #expect(dev.ciRuns.first?.updated == ISO8601DateFormatter().date(from: "2026-12-10T10:05:00Z"))
     }
 
     @Test func claudeSessionsEndQuietly() {
@@ -222,7 +223,28 @@ import Testing
         dev.apply(.claude(state: .idle, project: "a"))
         #expect(dev.claude.map(\.state) == [.waiting])
         dev.apply(.claude(state: .ended, project: "a"))
-        #expect(dev.claude.map(\.state) == [.done])
+        #expect(dev.claude.isEmpty)   // closed or cleared: the row goes
+    }
+
+    @Test func claudeSessionsInOneProjectStaySeparate() throws {
+        let dev = DevActivities(model: IslandModel(), preferences: prefs())
+        dev.apply(.claude(state: .working, project: "app", session: "1"))
+        dev.apply(.claude(state: .waiting, project: "app", session: "2"))
+        #expect(Set(dev.claude.map(\.state)) == [.working, .waiting])
+        dev.apply(.claude(state: .ended, project: "app", session: "2"))
+        #expect(dev.claude.map(\.id) == ["1"])
+    }
+
+    @Test func turnTimerSurvivesToolCallsAndQuestions() throws {
+        let dev = DevActivities(model: IslandModel(), preferences: prefs())
+        dev.apply(.claude(state: .working, project: "app", session: "1"))
+        let started = try #require(dev.claude.first?.started)
+        Thread.sleep(forTimeInterval: 0.01)
+        for state: ClaudeSession.State in [.working, .waiting, .working] { dev.apply(.claude(state: state, project: "app", session: "1")) }
+        #expect(dev.claude.first?.started == started)
+        dev.apply(.claude(state: .done, project: "app", session: "1"))
+        dev.apply(.claude(state: .working, project: "app", session: "1"))
+        #expect(try #require(dev.claude.first?.started) > started)   // a new prompt starts a new turn
     }
 
     @Test func emptyTokenMatchesNothing() {
@@ -265,7 +287,7 @@ import Testing
         func url(_ state: String, _ type: String) throws -> String {
             try hook(["claude", state], stdin: json.replacingOccurrences(of: "TYPE", with: type))
         }
-        #expect(try url("waiting", "permission_prompt") == "isola://claude?state=waiting&project=My%20App&token=T")
+        #expect(try url("waiting", "permission_prompt") == "isola://claude?state=waiting&project=My%20App&session=x&token=T")
         // Also with the old snippet, which has no matcher.
         #expect(try url("waiting", "idle_prompt").contains("state=idle"))
         for type in ["auth_success", "agent_completed", "computer_use_enter"] { #expect(try url("waiting", type).isEmpty, "\(type)") }

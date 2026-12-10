@@ -27,6 +27,7 @@ case $1 in
     project="Claude Code"
     cwd=$(field cwd)
     [[ -n $cwd ]] && project=${cwd:t}
+    session=$(field session_id)
     # Claude also notifies a minute after it finished (idle_prompt) and on things that need no answer.
     # Filtered here too: an older snippet has no matcher.
     if [[ $state == waiting ]]; then
@@ -36,7 +37,7 @@ case $1 in
         *) exit 0 ;;
       esac
     fi
-    /usr/bin/open -g "isola://claude?state=$state&project=$(enc "$project")&token=$token" &
+    /usr/bin/open -g "isola://claude?state=$state&project=$(enc "$project")${session:+&session=$(enc "$session")}&token=$token" &
     ;;
   command)
     secs=${3%%.*}   # SECONDS can be a float in the user's shell

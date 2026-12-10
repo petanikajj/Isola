@@ -8,7 +8,7 @@ struct DevWidget: View {
 
         var id: String {
             switch self {
-            case let .claude(s): "claude.\(s.project)"
+            case let .claude(s): "claude.\(s.id)"
             case .command: "command"
             case let .ci(r): "ci.\(r.repo)"
             case .problem: "problem"
@@ -21,55 +21,64 @@ struct DevWidget: View {
         if let last = dev.lastCommand { rows.append(.command(last)) }
         rows += dev.ciRuns.map(Row.ci)
         if let problem = dev.ghProblem { rows.append(.problem(problem)) }
-        return Array(rows.prefix(dev.ports.isEmpty ? 4 : 3))
+        return rows
     }
 
     var body: some View {
         let rows = rows
-        VStack(alignment: .leading, spacing: 4) {
+        Group {
             if rows.isEmpty && dev.ports.isEmpty {
                 Text("Set up hooks in Settings → Widgets")
-                    .font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.6))
+                    .font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ForEach(rows) { row in
-                    switch row {
-                    case let .claude(s): claudeRow(s)
-                    case let .command(c): commandRow(c)
-                    case let .ci(r): ciRow(r)
-                    case let .problem(text): line(symbol: "exclamationmark.triangle.fill", tint: .yellow, text, trailing: EmptyView())
-                    }
-                }
-                if !dev.ports.isEmpty {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 4)], alignment: .leading, spacing: 4) {
-                        ForEach(dev.ports.prefix(6)) { port in
-                            Button { dev.open(port) } label: {
-                                Text(verbatim: "\(port.port) \(port.process)")
-                                    .font(.system(size: 9)).lineLimit(1)
-                                    .padding(.horizontal, 5).padding(.vertical, 2)
-                                    .frame(maxWidth: .infinity)
-                                    .background(Capsule().fill(.white.opacity(0.15)))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if !rows.isEmpty {
+                            section("Activity") {
+                                ForEach(rows) { row in
+                                    switch row {
+                                    case let .claude(s): claudeRow(s)
+                                    case let .command(c): commandRow(c)
+                                    case let .ci(r): ciRow(r)
+                                    case let .problem(text):
+                                        line(symbol: "exclamationmark.triangle.fill", tint: .yellow, text, trailing: EmptyView())
+                                    }
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .help(port.process)
+                        }
+                        if !dev.ports.isEmpty {
+                            section("Local servers") {
+                                ForEach(dev.ports) { port in PortRow(port: port, dev: dev) }
+                            }
                         }
                     }
+                    .padding(8)
                 }
-                Spacer(minLength: 0)
+                .scrollIndicators(.never)
             }
         }
         .foregroundStyle(.white)
-        .padding(8)
         .islandCard(width: IslandLayout.mediumCard)
         .onAppear { dev.startPortWatch() }
         .onDisappear { dev.stopPortWatch() }
     }
 
+    private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.uppercased())
+                .font(.system(size: 9, weight: .semibold)).tracking(0.5)
+                .foregroundStyle(.white.opacity(0.45))
+                .padding(.leading, 2)
+            VStack(spacing: 2) { rows() }
+        }
+    }
+
     private func line(symbol: String, tint: Color = .white, _ text: String, trailing: some View) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 9)).foregroundStyle(tint).frame(width: 12)
-            Text(text).font(.system(size: 10)).lineLimit(1)
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(tint).frame(width: 14)
+            Text(text).font(.system(size: 11)).lineLimit(1)
             Spacer(minLength: 0)
             trailing
         }
@@ -81,7 +90,7 @@ struct DevWidget: View {
             case .working:
                 HStack(spacing: 3) {
                     ProgressView().controlSize(.mini).scaleEffect(0.6).frame(width: 8, height: 8)
-                    Text("working…").foregroundStyle(.white.opacity(0.6))
+                    Text(s.started, style: .timer).monospacedDigit().foregroundStyle(.white.opacity(0.6))
                 }
             case .waiting: Text("needs you").foregroundStyle(.orange)
             case .done, .idle, .ended: Text("done").foregroundStyle(.green)
@@ -96,6 +105,27 @@ struct DevWidget: View {
         }.font(.system(size: 9)))
     }
 
+    @ViewBuilder private func ciStatus(_ r: CIRun, color: Color) -> some View {
+        if r.outcome == .running {
+            HStack(spacing: 3) {
+                Text("running").foregroundStyle(color)
+                if let started = r.started {
+                    Text(started, style: .timer).monospacedDigit().foregroundStyle(.white.opacity(0.6))
+                }
+            }
+        } else {
+            TimelineView(.everyMinute) { context in
+                HStack(spacing: 3) {
+                    if r.outcome == .failed { Text("failed").foregroundStyle(color) }
+                    if let updated = r.updated {
+                        Text(DevActivities.ageText(Int(context.date.timeIntervalSince(updated))))
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+            }
+        }
+    }
+
     private func ciRow(_ r: CIRun) -> some View {
         let color: Color = switch r.outcome {
         case .running: .yellow
@@ -107,13 +137,63 @@ struct DevWidget: View {
         return Button {
             if let url = URL(string: r.url), url.scheme == "https" { NSWorkspace.shared.open(url) }
         } label: {
-            HStack(spacing: 4) {
-                Circle().fill(color).frame(width: 6, height: 6).frame(width: 12)
-                Text("\(name) · \(r.workflow)").font(.system(size: 10)).lineLimit(1)
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 7, height: 7).frame(width: 14)
+                Text("\(name) · \(r.workflow)").font(.system(size: 11)).lineLimit(1)
                 Spacer(minLength: 0)
+                ciStatus(r, color: color).font(.system(size: 9))
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// One local server: what it is, where it runs from and its port. Click opens it in the browser; the stop
+/// button is a separate target, so a missed click doesn't stop the server.
+private struct PortRow: View {
+    let port: ListeningPort
+    let dev: DevActivities
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { dev.open(port) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "server.rack")
+                        .font(.system(size: 11)).foregroundStyle(.cyan)
+                        .frame(width: 22, height: 22)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(.cyan.opacity(0.15)))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(port.project ?? port.process)
+                            .font(.system(size: 11, weight: .medium)).lineLimit(1)
+                        Text(verbatim: port.project == nil ? "localhost:\(port.port)" : "\(port.process) · localhost:\(port.port)")
+                            .font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.white.opacity(hovering ? 0.7 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .help("Open localhost:\(port.port)")
+            if port.canStop {
+                Button { dev.stop(port) } label: {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(.white.opacity(0.1)))
+                        .contentShape(Circle())
+                }
+                .help("Stop \(port.process)")
+                .accessibilityLabel("Stop \(port.project ?? port.process) on port \(port.port)")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(hovering ? 0.1 : 0.05)))
+        .onHover { hovering = $0 }
     }
 }

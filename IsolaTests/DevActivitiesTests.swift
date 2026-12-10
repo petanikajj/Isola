@@ -7,6 +7,8 @@ struct DevActivitiesTests {
         #expect(DevActivities.parse(URL(string: "isola://claude?state=waiting&project=My%20App")!)
             == .claude(state: .waiting, project: "My App"))
         #expect(DevActivities.parse(URL(string: "isola://claude?state=done")!) == .claude(state: .done, project: "Claude Code"))
+        #expect(DevActivities.parse(URL(string: "isola://claude?state=done&project=a&session=s1")!)
+            == .claude(state: .done, project: "a", session: "s1"))
         #expect(DevActivities.parse(URL(string: "isola://command?exit=1&seconds=75&cmd=make%20test")!)
             == .command(exit: 1, seconds: 75, cmd: "make test"))
     }
@@ -20,7 +22,7 @@ struct DevActivitiesTests {
 
     @Test func capsLongStrings() {
         let long = String(repeating: "a", count: 500)
-        guard case let .claude(_, project)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
+        guard case let .claude(_, project, _)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
             Issue.record("not parsed"); return
         }
         #expect(project.count == 200)
@@ -102,6 +104,11 @@ struct DevActivitiesTests {
         let ports = DevActivities.parsePorts(sample)
         #expect(ports.map(\.port) == [3000, 5173, 5432, 8080])
         #expect(ports.map(\.process) == ["node", "node", "postgres", "go server"])
+        #expect(ports.map(\.pid) == [901, 901, 99, 1500])   // 3000: the first process that listens on it
+        #expect(!ListeningPort(port: 80, process: "com.docker.backend", pid: 5).canStop && ports[0].canStop)
+        let named = DevActivities.parsePorts("p7\ncnode\nn*:3000") { _ in nil } directory: { _ in NSHomeDirectory() + "/Developer/my-app" }
+        #expect(named.first?.project == "my-app")
+        #expect(DevActivities.projectName("/opt/homebrew/var") == nil && DevActivities.projectName(NSHomeDirectory()) == nil)
     }
 
     @Test func snippets() {
@@ -119,5 +126,6 @@ struct DevActivitiesTests {
         #expect(DevActivities.durationText(45) == "45s")
         #expect(DevActivities.durationText(133) == "2m 13s")
         #expect(DevActivities.durationText(3720) == "1h 2m")
+        #expect([30, 300, 7200, 200_000].map(DevActivities.ageText) == ["now", "5m", "2h", "2d"])
     }
 }
