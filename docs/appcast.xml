@@ -3,12 +3,12 @@
   <channel>
     <title>Isola</title>
     <item>
-      <title>Isola 0.4.1</title>
-      <pubDate>Wed, 09 Dec 2026 20:43:13 +0000</pubDate>
-      <sparkle:version>5</sparkle:version>
-      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <title>Isola 0.4.2</title>
+      <pubDate>Thu, 10 Dec 2026 19:44:07 +0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/petanikajj/Isola/releases/download/v0.4.1/Isola-0.4.1.zip" type="application/octet-stream" sparkle:edSignature="NyFS78yiZ8FM89OxC1KHJmS2usimg/S09iCVWcLesXYS0jAv7ovDhZvKpwN2D+IIcfkQoIdALwz+sw/3SnGTBA==" length="2529956"/>
+      <enclosure url="https://github.com/petanikajj/Isola/releases/download/v0.4.2/Isola-0.4.2.zip" type="application/octet-stream" sparkle:edSignature="skRDhevAO3Tj0rmakCPjBBr0qScU7rNH8miQ27H/Xni9LKPLObLXnGZQEiCIFDKhuTPQWZz70wcBcIa5/geCCg==" length="2544608"/>
     </item>
   </channel>
 </rss>
