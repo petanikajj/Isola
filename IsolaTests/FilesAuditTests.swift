@@ -227,8 +227,15 @@ final class FilesAuditTests {
     }
 
     private func clipboard(_ pasteboard: NSPasteboard = FilesAuditTests.freshPasteboard(), preferences: Preferences? = nil) -> ClipboardStore {
-        ClipboardStore(model: IslandModel(), preferences: preferences ?? Preferences(defaults: box.make()),
+        ClipboardStore(model: IslandModel(), preferences: preferences ?? clipboardOn(),
                        directory: dir.appending(path: "Clipboard"), pasteboard: pasteboard, trash: fakeTrash(in: dir))
+    }
+
+    /// Clipboard History starts off for new installs; these tests are about what it records once on.
+    private func clipboardOn() -> Preferences {
+        let p = Preferences(defaults: box.make())
+        p.enabledFeatures.insert(.clipboard)
+        return p
     }
 
     private func png(_ side: Int) throws -> Data {
