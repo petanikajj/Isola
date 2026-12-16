@@ -32,7 +32,7 @@ It can't be on the Mac App Store: Now Playing, the volume/brightness overlay and
 ## Requirements
 
 - macOS 15+ (Liquid Glass theme and some features need macOS 26+)
-- A notched MacBook
+- Any Mac. On a MacBook with a notch the island sits in it; on other screens (or with the lid closed) it sits in the middle of the menu bar
 
 That's all you need to run the download. Only building from source (below) needs Xcode 27 and XcodeGen (`brew install xcodegen`).
 

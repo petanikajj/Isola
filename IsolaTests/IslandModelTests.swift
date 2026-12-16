@@ -300,3 +300,18 @@ struct IslandPostSerialTests {
         #expect(m.lastPosted == a)
     }
 }
+
+struct NotchGeometryTests {
+    @Test func pretendNotchSitsCentredUnderTheMenuBar() {
+        let g = NotchGeometry.pretend(screenFrame: CGRect(x: 0, y: 0, width: 2560, height: 1440),
+                                      visibleFrame: CGRect(x: 0, y: 0, width: 2560, height: 1415))
+        #expect(g.notchRect == CGRect(x: 1187.5, y: 1415, width: 185, height: 25))
+    }
+
+    @Test func hiddenMenuBarFallsBackTo24() {
+        let frame = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        let g = NotchGeometry.pretend(screenFrame: frame, visibleFrame: frame)
+        #expect(g.notchRect.height == 24)
+        #expect(g.notchRect.midX == -960)
+    }
+}
