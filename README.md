@@ -140,7 +140,7 @@ Now Playing and the File Shelf live in the island, music on the left by default 
 - **Calendar**: upcoming events (next 24 h), a Join button for meeting links within 15 minutes, and a notch alert 5 minutes before and at the start of an event.
 - **Reminders**: tick off or add reminders.
 - **Usage**: CPU and GPU temperature, memory, CPU and GPU load, and disk space, in the menu bar panel.
-- **Clipboard History**: searchable, pinnable history of text, links, images and files. Concealed and password-manager copies are skipped. Set the size and clear it in Settings.
+- **Clipboard History**: searchable, pinnable history of text, links, images and files. Concealed and password-manager copies are skipped. Off until you turn it on in Settings, where you also set its size and clear it.
 - **Keep Awake**: stop the display from sleeping for 15 minutes, 1 hour, 2 hours or until turned off.
 - **Camera Mirror**: live preview, camera on only while the widget is visible.
 - **Mac Care**: a cleaning mode that blanks the screen and locks the keyboard (press Esc five times to leave), an app uninstaller and a cleanup of caches, logs and leftovers. Everything goes to the Trash, and only after you confirm the list.

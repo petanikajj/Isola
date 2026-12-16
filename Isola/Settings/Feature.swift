@@ -85,7 +85,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
 
     var enabledByDefault: Bool {
         switch self {
-        case .media, .systemHUD, .shelf, .calendar, .reminders, .clipboard, .keepAwake,
+        case .media, .systemHUD, .shelf, .calendar, .reminders, .keepAwake,
              .menuBarStats, .liveInfo, .macCare: true
         default: false
         }

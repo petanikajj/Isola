@@ -117,6 +117,17 @@ final class PreferencesIslandTests {
         d.set(["media", "haptics"], forKey: "isola.enabledFeatures")
         #expect(Preferences(defaults: d).enabledFeatures == [.media, .macCare])   // Mac Care joins pre-existing lists once
     }
+
+    @Test func clipboardStartsOffForNewInstalls() {
+        #expect(!Preferences(defaults: makeDefaults()).enabledFeatures.contains(.clipboard))
+    }
+
+    @Test func clipboardStaysOnForExistingUsers() {
+        let d = makeDefaults()
+        d.set(["media", "clipboard"], forKey: "isola.enabledFeatures")
+        d.set(Feature.allCases.map(\.rawValue), forKey: "isola.seenFeatures")
+        #expect(Preferences(defaults: d).enabledFeatures.contains(.clipboard))
+    }
 }
 
 @MainActor

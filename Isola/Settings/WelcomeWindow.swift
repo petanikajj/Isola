@@ -89,7 +89,7 @@ private struct WelcomeView: View {
                 Tip(symbol: "tray.and.arrow.down.fill", title: "Drop files on the notch",
                     text: "They wait on the Shelf until you drag them out again.")
                 Tip(symbol: "menubar.rectangle", title: "Click Isola's menu bar icon",
-                    text: "Calendar, weather, clipboard and the other widgets open from there.")
+                    text: "Calendar, weather and the other widgets open from there.")
                 Tip(symbol: "switch.2", title: "Pick your features",
                     text: "Everything extra is optional. Turn features on and off in Settings.")
             }
