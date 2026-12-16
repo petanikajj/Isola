@@ -96,6 +96,8 @@ nonisolated enum UninstallPlan {
     private(set) var message: String?
     private(set) var warning = false
     private(set) var working = false
+    /// Called with what was removed once everything chosen is in the Trash; set by MacCare.
+    @ObservationIgnored var onFinished: (_ title: String, _ detail: String) -> Void = { _, _ in }
     /// Other installed copies when the plan was made.
     @ObservationIgnored private var others: [URL] = []
     @ObservationIgnored private var sizing: Task<Void, Never>?
@@ -199,6 +201,7 @@ nonisolated enum UninstallPlan {
             return
         }
         working = true
+        let appName = name
         Task {
             let (moved, report) = await trashReport(chosen, first: app)
             working = false
@@ -208,6 +211,7 @@ nonisolated enum UninstallPlan {
                 message = report
                 warning = moved.count < chosen.count
             }
+            if moved.count == chosen.count { onFinished("\(appName) uninstalled", StatsFormat.bytes(CareFiles.total(chosen))) }
         }
     }
 }
@@ -224,7 +228,7 @@ struct UninstallView: View {
             if model.app == nil {
                 dropZone.transition(.opacity)
             } else {
-                VStack(spacing: 0) { plan }.transition(.opacity)
+                plan.transition(.opacity)
             }
         }
         .animation(reduceMotion ? Motion.fade : Motion.settle, value: model.app)
@@ -246,35 +250,29 @@ struct UninstallView: View {
     }
 
     private var dropZone: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "arrow.down.app")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(targeted ? Color.accentColor : .secondary)
+        VStack(spacing: 18) {
+            CareHero(symbol: "arrow.down.app.fill", tint: .pink, title: "Drop an app here",
+                     text: "Isola lists the app and the files it left in your Library.\nNothing is removed until you confirm.")
                 .symbolEffect(.bounce, options: .nonRepeating, value: dropBounces)
-            Text("Drop an app here").font(.title3.weight(.medium))
-            Text("Isola lists the app and the files it left in your Library.\nNothing is removed until you confirm.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
             Button("Choose App…", action: model.choose)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(CapsuleButton(tint: .accentColor))
                 .controlSize(.large)
-            note.multilineTextAlignment(.center)
+            note.font(.system(size: 11)).multilineTextAlignment(.center)
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: 14).fill(targeted ? Color.accentColor.opacity(0.08) : .clear)
+            RoundedRectangle(cornerRadius: 14).fill(targeted ? Color.accentColor.opacity(0.1) : .white.opacity(0.045))
             if targeted && !reduceMotion {
                 MarchingBorder()   // exists only while a drag hovers, so its loop ends with it
             } else {
                 RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(targeted ? Color.accentColor : .secondary.opacity(0.35),
-                                  style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                    .strokeBorder(targeted ? Color.accentColor : .white.opacity(0.14),
+                                  style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
             }
         }
         .scaleEffect(targeted && !reduceMotion ? 1.015 : 1)
         .animation(reduceMotion ? Motion.fade : .spring(duration: 0.3, bounce: 0.3), value: targeted)
-        .padding(20)
     }
 
     @ViewBuilder private var note: some View {
@@ -283,7 +281,7 @@ struct UninstallView: View {
                 if model.warning {
                     Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 } else {
-                    Text(message).foregroundStyle(.secondary)
+                    Text(message).foregroundStyle(.white.opacity(0.55))
                 }
             }
             .id(message)   // a new message slides in again
@@ -293,51 +291,60 @@ struct UninstallView: View {
 
     @ViewBuilder private var plan: some View {
         @Bindable var model = model
-        HStack(spacing: 12) {
-            if let app = model.app {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 48, height: 48)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.name).font(.title3.weight(.semibold))
-                Text(model.bundleID).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button("Choose Another…", action: model.choose).disabled(model.working)
-        }
-        .padding(16)
-        if let running = model.running {
-            HStack {
-                Label("Quit \(running.localizedName ?? model.name) first", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                if let app = model.app {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 48, height: 48)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                    Text(model.bundleID).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                }
                 Spacer()
-                Button("Quit", action: model.quitApp)
+                Button("Choose Another…", action: model.choose).buttonStyle(CapsuleButton()).disabled(model.working)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 10)
-        }
-        List {
-            ForEach($model.items) { item in
-                CareItemRow(item: item)
+            .padding(12)
+            .careCard()
+            if let running = model.running {
+                HStack {
+                    Label("Quit \(running.localizedName ?? model.name) first", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.orange)
+                    Spacer()
+                    Button("Quit", action: model.quitApp).buttonStyle(CapsuleButton(tint: .orange.opacity(0.6)))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(.orange.opacity(0.12)))
+                .transition(.opacity)
             }
-        }
-        .listStyle(.inset)
-        Divider()
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                let total = CareFiles.total(model.selected)
-                Text("\(model.selected.count) of \(model.items.count) selected · \(StatsFormat.bytes(total))")
-                    .monospacedDigit()
-                    .numericRoll(total)
-                note.font(.caption).lineLimit(2)
+            List {
+                ForEach($model.items) { item in
+                    CareItemRow(item: item)
+                }
             }
-            Spacer()
-            if model.working { ProgressView().controlSize(.small) }
-            Button("Move to Trash…", action: model.trash)
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .disabled(model.running != nil || model.selected.isEmpty || model.working)
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
+            .careCard()
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    let total = CareFiles.total(model.selected)
+                    Text("\(model.selected.count) of \(model.items.count) selected · \(StatsFormat.bytes(total))")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .numericRoll(total)
+                    note.font(.system(size: 11)).lineLimit(2)
+                }
+                Spacer()
+                if model.working { ProgressView().controlSize(.small) }
+                Button("Move to Trash…", action: model.trash)
+                    .buttonStyle(CapsuleButton(tint: .red))
+                    .controlSize(.large)
+                    .disabled(model.running != nil || model.selected.isEmpty || model.working)
+            }
+            .padding(.horizontal, 4)
         }
-        .padding(14)
     }
 }
 
@@ -347,7 +354,7 @@ private struct MarchingBorder: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: 14)
-            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [7, 5], dashPhase: phase))
+            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [7, 5], dashPhase: phase))
             .onAppear { withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) { phase = -12 } }
     }
 }

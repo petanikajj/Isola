@@ -140,20 +140,26 @@ func trashReport(_ items: [CareItem], first: URL? = nil,
     return (moved, message)
 }
 
+/// The Mac Care window, styled like the menu bar panel: dark, soft cards, a sliding tab highlight.
 struct MacCareView: View {
     @Bindable var care: MacCare
+    @Namespace private var tabs
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("Mode", selection: $care.tab) {
-                Text("Uninstall").tag(MacCareTab.uninstall)
-                Text("Clean up").tag(MacCareTab.clean)
+        VStack(spacing: 12) {
+            // Shares the title bar's row with the window buttons (the window has a full-size content view).
+            ZStack {
+                tabBar
+                HStack(spacing: 5) {
+                    Spacer()
+                    IsolaMark().frame(width: 12, height: 12)
+                    Text("Mac Care").font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(.white.opacity(0.35))
+                .accessibilityHidden(true)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .padding(.vertical, 10)
-            Divider()
+            .padding(.leading, 80)   // clear of the traffic lights
             ZStack {
                 switch care.tab {
                 case .uninstall: UninstallView(model: care.uninstaller).transition(.opacity)
@@ -162,7 +168,110 @@ struct MacCareView: View {
             }
             .animation(Motion.fade, value: care.tab)
         }
-        .frame(minWidth: 520, minHeight: 420)
+        .padding([.horizontal, .bottom], 14)
+        .padding(.top, 5)
+        .frame(minWidth: 540, minHeight: 440)
+        .background(BehindWindowBlur())
+        .ignoresSafeArea()
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            tab(.uninstall, title: "Uninstall", symbol: "trash")
+            tab(.clean, title: "Clean up", symbol: "bubbles.and.sparkles")
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 9).fill(.white.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+        .animation(reduceMotion ? Motion.fade : .spring(duration: 0.32, bounce: 0.1), value: care.tab)
+        .fixedSize()
+    }
+
+    private func tab(_ tab: MacCareTab, title: String, symbol: String) -> some View {
+        let selected = care.tab == tab
+        return Button { care.tab = tab } label: {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(selected ? Color.accentColor : .white.opacity(0.55))
+                .padding(.horizontal, 12)
+                .frame(height: 22)
+                .background {
+                    // Under Reduce Motion each tab has its own highlight, so it cross-fades instead of sliding.
+                    if selected {
+                        RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.22))
+                            .matchedGeometryEffect(id: reduceMotion ? "tab.\(tab.rawValue)" : "tab", in: tabs)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The window's frosted-glass background: what's behind the window shows through, blurred.
+/// (Under Reduce Transparency macOS draws it solid on its own.)
+private struct BehindWindowBlur: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active   // stays frosted when the window isn't key
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
+extension View {
+    /// The menu bar panel's card: a faint white fill with a hairline edge.
+    func careCard(radius: CGFloat = 12) -> some View {
+        background(RoundedRectangle(cornerRadius: radius).fill(.white.opacity(0.045)))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+/// Isola's capsule button (as in the panel): translucent white, or filled with `tint`. Larger at `.controlSize(.large)`.
+struct CapsuleButton: ButtonStyle {
+    var tint: Color?
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let large = size == .large
+        return configuration.label
+            .font(.system(size: large ? 13 : 11, weight: .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, large ? 18 : 10)
+            .padding(.vertical, large ? 7 : 4)
+            .background(Capsule().fill(tint ?? .white.opacity(0.15)))
+            .contentShape(Capsule())
+            .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.35)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.35), value: configuration.isPressed)
+    }
+}
+
+/// A big tinted icon, a title and a line or two of text: the empty, drop and scanning screens.
+struct CareHero: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 14) {
+            SettingsIcon(symbol: symbol, color: tint, size: 64)
+                .shadow(color: tint.opacity(0.35), radius: 16, y: 4)
+            Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+            Text(text)
+                .font(.system(size: 12))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -183,10 +292,15 @@ struct CareItemRow: View {
                 .resizable()
                 .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.url.lastPathComponent).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(item.url.lastPathComponent).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    if item.wasInUse {
+                        Badge(text: "In use", color: .orange).help("Its app was open during the scan. Quit it before removing this.")
+                    }
+                }
                 Text((item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.45))
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -194,8 +308,9 @@ struct CareItemRow: View {
             Group {
                 if item.sized {
                     Text(item.size.map(StatsFormat.bytes) ?? "—")
+                        .font(.system(size: 11))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.55))
                         .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
                 } else {
                     ProgressView().controlSize(.small).transition(.opacity)

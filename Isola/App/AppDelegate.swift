@@ -144,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem?.withServices = { withServices($0) }
         macCare.closePanel = { [weak self] in self?.statusItem?.close() }
+        macCare.post = { [weak self] in self?.model.post($0) }
         model.openExtra = { [weak self] in self?.statusItem?.show($0) }
         let root = withServices(IslandView(model: model, preferences: preferences) { [weak self] in self?.settings?.show() })
         let window = NotchWindowController(model: model, preferences: preferences, media: media, rootView: root)
@@ -227,6 +228,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.model.post(activity)
                     try? await Task.sleep(for: .seconds(2.6))
                 }
+            }
+        }
+        // --test-cleanup opens Clean up, scans and ticks everything found. Nothing is moved: only Move to Trash does that.
+        if args.contains("--test-cleanup") {
+            Task { [macCare] in
+                try? await Task.sleep(for: .seconds(1))
+                macCare.show(.clean)
+                macCare.cleaner.scan()
+                while macCare.cleaner.scanning { try? await Task.sleep(for: .milliseconds(200)) }
+                macCare.cleaner.selectAll(true)
             }
         }
         // --test-volume <app name> <0...1> sets an app's level, as its App Volume slider would.
@@ -314,6 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let app = "/System/Applications/Notes.app"
         return [
+            popup("cleaned up", "trash.fill", .green, .check),
             popup("focus on", "moon.fill", .accent, .toggle(true)), popup("focus off", "moon.fill", .white, .toggle(false)),
             popup("caps lock", "capslock.fill", .white, .toggle(true)), popup("awake", "cup.and.saucer.fill", .yellow, .toggle(true)),
             level("volume", "speaker.wave.2.fill", 0.6), level("brightness", "sun.max.fill", 0.8), level("backlight", "light.max", 0.4),
