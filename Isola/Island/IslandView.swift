@@ -154,6 +154,8 @@ struct IslandView: View {
                 .clipShape(shape)
         }
         .frame(width: drawnWidth, height: drawnHeight, alignment: .top)
+        .opacity(model.idleHidden ? 0 : 1)
+        .animation(.easeOut(duration: 0.2), value: model.idleHidden)
         .contentShape(shape)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             model.isFileDragActive = false   // the drag session swallows the mouse-up

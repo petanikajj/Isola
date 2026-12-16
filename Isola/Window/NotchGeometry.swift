@@ -4,6 +4,8 @@ import AppKit
 struct NotchGeometry: Equatable {
     let screenFrame: CGRect
     let notchRect: CGRect
+    /// No hardware notch here: a spot in the middle of the menu bar stands in for it.
+    var isPretend = false
 
     /// The built-in screen with a notch; without one (lid closed, a Mac with no notch) the main screen with a
     /// pretend notch. Nil only when there are no screens at all.
@@ -28,7 +30,8 @@ struct NotchGeometry: Equatable {
         let width: CGFloat = 185
         return NotchGeometry(screenFrame: screenFrame,
                              notchRect: CGRect(x: screenFrame.midX - width / 2, y: screenFrame.maxY - height,
-                                               width: width, height: height))
+                                               width: width, height: height),
+                             isPretend: true)
     }
 
     /// Rect of `size`, centered on the notch, top edge flush with the screen top.

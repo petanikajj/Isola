@@ -99,8 +99,12 @@ struct IslandActivity: Identifiable, Equatable {
     var style: IslandStyle = .notch
     /// Cursor is over the closed/peek island (set by the window controller).
     var isHovering = false
-    /// The panel is on screen; false while hidden in fullscreen or without a notch (set by the window controller).
+    /// The panel is on screen; false while hidden in fullscreen (set by the window controller).
     var isShown = true
+    /// False on a screen without a notch, where the island sits on a pretend one (set by the window controller).
+    var hasNotch = true
+    /// Without a notch the idle shape would cover app menus, so it shows only while something is happening.
+    var idleHidden: Bool { !hasNotch && state == .compact && !isFileDragActive }
 
     /// Tallest the island ever gets across styles; sizes the window panel.
     static func maxExpandedHeight(notchHeight: CGFloat) -> CGFloat {

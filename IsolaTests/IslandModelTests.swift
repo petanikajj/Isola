@@ -17,6 +17,19 @@ struct IslandModelTests {
         #expect(m.state == .peek)
     }
 
+    @Test func pretendNotchHidesOnlyWhenIdle() {
+        let m = IslandModel()
+        #expect(!m.idleHidden)                    // a real notch always shows
+        m.hasNotch = false
+        #expect(m.idleHidden)
+        m.post(hud("a"))
+        #expect(!m.idleHidden)                    // an alert shows it
+        m.dismiss(id: "a")
+        #expect(m.idleHidden)
+        m.isFileDragActive = true
+        #expect(!m.idleHidden)                    // a file dragged near shows the drop zone
+    }
+
     @Test func higherPriorityIsCurrent() {
         let m = IslandModel()
         m.post(hud("low", priority: 1))
@@ -306,6 +319,7 @@ struct NotchGeometryTests {
         let g = NotchGeometry.pretend(screenFrame: CGRect(x: 0, y: 0, width: 2560, height: 1440),
                                       visibleFrame: CGRect(x: 0, y: 0, width: 2560, height: 1415))
         #expect(g.notchRect == CGRect(x: 1187.5, y: 1415, width: 185, height: 25))
+        #expect(g.isPretend)
     }
 
     @Test func hiddenMenuBarFallsBackTo24() {

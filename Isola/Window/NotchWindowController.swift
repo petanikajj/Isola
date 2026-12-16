@@ -34,7 +34,9 @@ final class NotchWindowController {
     private let dragPasteboard = NSPasteboard(name: .drag)
     private var swipe = IslandSwipe()
     private var swipeActive = false         // a two-finger gesture that began on the island is going on
-    private var hoverBlocked = false        // a swipe closed or used the island: no hover-open until the cursor leaves
+    /// How long the cursor rests on an idle pretend notch before the island opens: long enough to click a menu under it.
+    private static let pretendDwell = 0.5
+    private var hoverBlocked = false       // a swipe closed or used the island: no hover-open until the cursor leaves
 
     init(model: IslandModel, preferences: Preferences, media: MediaService, rootView: AnyView) {
         self.model = model
@@ -95,6 +97,7 @@ final class NotchWindowController {
         self.screen = screen
         self.geometry = geometry
         model.notchSize = geometry.notchRect.size
+        model.hasNotch = !geometry.isPretend
 
         let size = CGSize(width: IslandModel.maxExpandedWidth(notchHeight: geometry.notchRect.height) + 80,
                           height: IslandModel.maxExpandedHeight(notchHeight: geometry.notchRect.height) + 40)
@@ -152,14 +155,17 @@ final class NotchWindowController {
         // A drag that began on the island (the seek bar, a Shelf file) stays with it wherever the cursor goes.
         let dragging = dragStartedInside && NSEvent.pressedMouseButtons & 1 != 0
         let inside = isInside(hit) || model.isFileDragActive || dragging
-        panel.ignoresMouseEvents = !inside
+        // Idle on a pretend notch the island is invisible and app menus may sit under it: clicks go to them, and
+        // only resting there opens it. (With open-on-hover off a click still has to, or nothing could.)
+        let passThrough = model.idleHidden && preferences.openOnHover
+        panel.ignoresMouseEvents = !inside || passThrough
         let hovering = inside && model.state != .expanded
         if model.isHovering != hovering {
             model.isHovering = hovering
             hoverHapticTask?.cancel()
             // Only tick if the cursor rests on the island for a moment, not when it sweeps past the notch
             // on its way across the menu bar (and never for a file drag).
-            if hovering, !model.isFileDragActive {
+            if hovering, !model.isFileDragActive, !passThrough {
                 hoverHapticTask = Task { [weak self] in
                     try? await Task.sleep(for: .milliseconds(80))
                     guard !Task.isCancelled, let self, self.model.isHovering else { return }
@@ -168,7 +174,10 @@ final class NotchWindowController {
             }
         }
 
-        if type == .leftMouseDown {
+        if type == .leftMouseDown, passThrough, inside {
+            cancelHover()
+            hoverBlocked = true   // the click was for a menu; don't open over it
+        } else if type == .leftMouseDown {
             if inside {
                 if preferences.openOnClick && model.state != .expanded { expand() }
             } else if model.state == .expanded {
@@ -182,7 +191,7 @@ final class NotchWindowController {
             model.isPinnedOpen = false
             if model.state != .expanded, preferences.openOnHover, hoverTask == nil, !swipeActive, !hoverBlocked {
                 hoverTask = Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(self?.preferences.hoverDelay ?? 0.15))
+                    try? await Task.sleep(for: .seconds(passThrough ? Self.pretendDwell : self?.preferences.hoverDelay ?? 0.15))
                     guard !Task.isCancelled, let self else { return }
                     self.hoverTask = nil
                     if self.model.state != .expanded { self.expand() }
