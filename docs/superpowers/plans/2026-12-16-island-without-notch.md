@@ -16,7 +16,7 @@
 - Pretend notch: 185 pt wide, as tall as the menu bar (`frame.maxY - visibleFrame.maxY`), 24 pt when that is 0.
 - Existing users' saved feature sets are untouched.
 - Build: `xcodegen generate && xcodebuild -scheme Isola -derivedDataPath ~/Library/Developer/Xcode/DerivedData/Isola -packageAuthorizationProvider netrc build`
-- Test: `xcodebuild -scheme Isola -derivedDataPath build -packageAuthorizationProvider netrc test`
+- Test: `xcodebuild -scheme Isola -derivedDataPath ~/Library/Developer/Xcode/DerivedData/IsolaTests.noindex -packageAuthorizationProvider netrc test` (never a folder inside the repo: it syncs to iCloud and Spotlight lists the app)
 
 ## Review Focus
 
