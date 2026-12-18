@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="560" alt="The island open in the MacBook notch, skipping between two songs">
   <br>
-  <b><a href="https://github.com/petanikajj/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+ · <a href="https://buymeacoffee.com/petanik">Buy me a coffee</a>
+  <b><a href="https://github.com/petanikajj/Isola/releases/latest">Download the latest release</a></b> · free · macOS 15+, Apple silicon · <a href="https://buymeacoffee.com/petanik">Buy me a coffee</a>
 </p>
 
 Isola is a native macOS "dynamic island" for the MacBook notch. It lives in the menu-bar-free space around the notch, expands on hover or click, and shows media, system HUDs and a file shelf. Calendar, reminders, system usage and the other widgets open from the Isola icon in the menu bar. Agent app: no Dock icon, no sandbox.
@@ -32,7 +32,7 @@ It can't be on the Mac App Store: Now Playing, the volume/brightness overlay and
 ## Requirements
 
 - macOS 15+ (Liquid Glass theme and some features need macOS 26+)
-- Any Mac. On a MacBook with a notch the island sits in it; on other screens (or with the lid closed) it sits in the middle of the menu bar
+- A Mac with Apple silicon (M1 or later). On a MacBook with a notch the island sits in it; on other screens (or with the lid closed) it sits in the middle of the menu bar
 
 That's all you need to run the download. Only building from source (below) needs Xcode 27 and XcodeGen (`brew install xcodegen`).
 
