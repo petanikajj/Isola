@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per-app volume on a Mac, free</title>
+<meta name="description" content="macOS has one volume for everything. How to turn one app down without touching the others, with a free menu bar app and no audio driver.">
+<meta property="og:title" content="Per-app volume on a Mac, free">
+<meta property="og:description" content="macOS has one volume for everything. How to turn one app down without touching the others, with a free menu bar app and no audio driver.">
+<meta property="og:image" content="https://petanikajj.github.io/Isola/social-preview.png">
+<meta property="og:url" content="https://petanikajj.github.io/Isola/per-app-volume-mac.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://petanikajj.github.io/Isola/per-app-volume-mac.html">
+<link rel="icon" href="https://raw.githubusercontent.com/petanikajj/Isola/main/Isola/Resources/Assets.xcassets/AppIcon.appiconset/icon_64.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<article>
+  <p><a href="./">← Isola</a></p>
+  <h1>Per-app volume on a Mac</h1>
+  <p>macOS has one volume slider for everything. If a video is too loud next to your music, you have to find the volume control inside each app, and some apps don't have one.</p>
+  <p>Isola adds a slider and a mute button for each app that's playing sound. It's free and sits in the menu bar.</p>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li><a href="https://github.com/petanikajj/Isola/releases/latest">Download Isola</a>, move it to Applications and open it.</li>
+    <li>Open <b>Settings → Widgets</b> and turn on <b>App Volume</b>. It's off until you do.</li>
+    <li>Allow <b>System Audio Recording</b> when macOS asks. Isola needs it to change an app's sound.</li>
+    <li>Click the Isola icon in the menu bar and open the <b>App Volume</b> tab.</li>
+  </ol>
+
+  <h2>How it works</h2>
+  <p>Isola uses Core Audio process taps, which are built into macOS, so there's no audio driver to install. When you turn an app below 100%, macOS mutes the app and Isola plays its sound at the level you chose. An app at 100% is left alone.</p>
+
+  <h2>What it doesn't do</h2>
+  <ul>
+    <li>It doesn't remember levels: they last until the app quits.</li>
+    <li>It has no equalizer and can't send different apps to different speakers. For that, look at a paid app such as SoundSource.</li>
+  </ul>
+
+  <h2>Get Isola</h2>
+  <p>Isola is free, with no account and no tracking. It needs macOS 15 or later and a Mac with Apple silicon. It isn't notarized by Apple, so the first time you open it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+  <div class="buttons">
+    <a class="btn primary" href="https://github.com/petanikajj/Isola/releases/latest">Download for macOS</a>
+    <a class="btn secondary" href="https://github.com/petanikajj/Isola">★ Star on GitHub</a>
+  </div>
+</article>
+</main>
+</body>
+</html>

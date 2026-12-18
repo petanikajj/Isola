@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See when Claude Code needs you, in the Mac notch</title>
+<meta name="description" content="A free Mac app that tells you in the notch when Claude Code needs you or has finished. It uses Claude Code's own hooks.">
+<meta property="og:title" content="See when Claude Code needs you, in the Mac notch">
+<meta property="og:description" content="A free Mac app that tells you in the notch when Claude Code needs you or has finished. It uses Claude Code's own hooks.">
+<meta property="og:image" content="https://petanikajj.github.io/Isola/social-preview.png">
+<meta property="og:url" content="https://petanikajj.github.io/Isola/claude-code-notch.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://petanikajj.github.io/Isola/claude-code-notch.html">
+<link rel="icon" href="https://raw.githubusercontent.com/petanikajj/Isola/main/Isola/Resources/Assets.xcassets/AppIcon.appiconset/icon_64.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<article>
+  <p><a href="./">← Isola</a></p>
+  <h1>See when Claude Code needs you</h1>
+  <p>Claude Code often stops to ask for permission while you're in another window, and you find out ten minutes later. Isola shows an alert in the MacBook notch when Claude Code <b>needs you</b> and when it has <b>finished</b>, whatever app you're in. The menu bar panel lists every session and how long it has been working.</p>
+  <p>On a screen without a notch, the same alert appears in the middle of the menu bar.</p>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li><a href="https://github.com/petanikajj/Isola/releases/latest">Download Isola</a>, move it to Applications and open it.</li>
+    <li>Open <b>Settings → Widgets</b> and turn on <b>Developer Activities</b>.</li>
+    <li>Click ⓘ next to it and copy the Claude Code hooks.</li>
+    <li>Merge them into the <code>hooks</code> section of <code>~/.claude/settings.json</code>.</li>
+  </ol>
+
+  <h2>It also shows</h2>
+  <ul>
+    <li><b>Long terminal commands</b>: when a command that took over 10 seconds finishes (zsh).</li>
+    <li><b>GitHub Actions</b>: results for the repositories you list, through the <code>gh</code> command you're already signed in to.</li>
+    <li><b>Local servers</b>: which ports are in use on your Mac.</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>Claude Code's hooks tell Isola directly on your Mac, so nothing about your sessions is sent anywhere. You can <a href="https://github.com/petanikajj/Isola">read the source</a>. Isola isn't made by or affiliated with Anthropic.</p>
+
+  <h2>Get Isola</h2>
+  <p>Isola is free, with no account and no tracking. It needs macOS 15 or later and a Mac with Apple silicon. It isn't notarized by Apple, so the first time you open it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+  <div class="buttons">
+    <a class="btn primary" href="https://github.com/petanikajj/Isola/releases/latest">Download for macOS</a>
+    <a class="btn secondary" href="https://github.com/petanikajj/Isola">★ Star on GitHub</a>
+  </div>
+</article>
+</main>
+</body>
+</html>

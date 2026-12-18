@@ -11,35 +11,8 @@
 <meta property="og:url" content="https://petanikajj.github.io/Isola/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://raw.githubusercontent.com/petanikajj/Isola/main/Isola/Resources/Assets.xcassets/AppIcon.appiconset/icon_64.png">
-<style>
-  :root { color-scheme: dark; --fg: #f5f5f7; --dim: #a1a1aa; --card: #1c1c22; --line: #2c2c34; --accent: #6e8bff; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-         color: var(--fg); background: radial-gradient(1200px 600px at 50% -10%, #3b3552 0%, #121217 60%) #121217; }
-  main { max-width: 920px; margin: 0 auto; padding: 56px 24px 80px; }
-  header { text-align: center; }
-  .icon { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 8px 30px #0008; }
-  h1 { font-size: 52px; letter-spacing: -0.02em; margin: 14px 0 6px; }
-  .tag { font-size: 21px; color: var(--dim); margin: 0 0 28px; }
-  .demo { width: 100%; max-width: 620px; border-radius: 18px; margin: 8px auto 28px; display: block; box-shadow: 0 20px 60px #000a; }
-  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; }
-  .primary { background: var(--accent); color: #fff; }
-  .secondary { border: 1px solid var(--line); color: var(--fg); background: #ffffff08; }
-  .meta { color: var(--dim); font-size: 14px; margin-top: 12px; }
-  pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto;
-        font: 15px ui-monospace, "SF Mono", Menlo, monospace; text-align: left; max-width: 520px; margin: 18px auto 0; }
-  h2 { font-size: 28px; margin: 64px 0 18px; letter-spacing: -0.01em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .card b { display: block; margin-bottom: 4px; }
-  .card span { color: var(--dim); font-size: 15px; }
-  .shots { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
-  .shots img { border-radius: 12px; max-width: 100%; }
-  p.note { color: var(--dim); }
-  a { color: var(--accent); }
-  footer { margin-top: 64px; color: var(--dim); font-size: 14px; text-align: center; }
-</style>
+<link rel="canonical" href="https://petanikajj.github.io/Isola/">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <main>
@@ -50,7 +23,7 @@
     <img class="demo" src="screenshots/demo.gif" alt="The island open in the MacBook notch, skipping between two songs">
     <div class="buttons">
       <a class="btn primary" href="https://github.com/petanikajj/Isola/releases/latest">Download for macOS</a>
-      <a class="btn secondary" href="https://github.com/petanikajj/Isola">View on GitHub</a>
+      <a class="btn secondary" href="https://github.com/petanikajj/Isola">★ Star on GitHub</a>
       <a class="btn secondary" href="https://buymeacoffee.com/petanik">☕ Buy me a coffee</a>
     </div>
     <p class="meta">Free · macOS 15 or later, Apple silicon · in the notch, or mid menu bar on other screens · no account, no tracking</p>
@@ -64,13 +37,13 @@ brew install --cask petanikajj/isola/isola</pre>
     <div class="card"><b>System HUDs</b><span>Volume, brightness, keyboard backlight, Caps Lock, battery, Bluetooth and Focus, right in the notch.</span></div>
     <div class="card"><b>File Shelf</b><span>Drop files on the notch to park them, then drag them out anywhere.</span></div>
     <div class="card"><b>Notch-to-Notch Sharing</b><span>Send files from the Shelf to your other Macs on the same network, encrypted.</span></div>
-    <div class="card"><b>Developer activities</b><span>See when Claude Code needs you, when long terminal commands finish and how GitHub Actions went.</span></div>
+    <div class="card"><b>Developer activities</b><span>See when Claude Code needs you, when long terminal commands finish and how GitHub Actions went. <a href="claude-code-notch.html">How it works</a></span></div>
     <div class="card"><b>Downloads</b><span>Safari downloads show progress in the island and land on the Shelf.</span></div>
   </div>
 
   <h2>From the menu bar</h2>
   <div class="grid">
-    <div class="card"><b>App Volume</b><span>A volume slider and mute button for each app playing sound.</span></div>
+    <div class="card"><b>App Volume</b><span>A volume slider and mute button for each app playing sound. <a href="per-app-volume-mac.html">How it works</a></span></div>
     <div class="card"><b>Calendar &amp; Reminders</b><span>Upcoming events with a Join button for meetings, and reminders to tick off.</span></div>
     <div class="card"><b>Usage &amp; Mac Care</b><span>Temperatures, memory, CPU, GPU and disk, plus a cleaning mode, an app uninstaller and cleanup.</span></div>
     <div class="card"><b>Clipboard History</b><span>Search and pin what you copied. Password-manager copies are skipped.</span></div>

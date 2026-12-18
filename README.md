@@ -8,6 +8,8 @@
 
 Isola is a native macOS "dynamic island" for the MacBook notch. It lives in the menu-bar-free space around the notch, expands on hover or click, and shows media, system HUDs and a file shelf. Calendar, reminders, system usage and the other widgets open from the Isola icon in the menu bar. Agent app: no Dock icon, no sandbox.
 
+If Isola is useful to you, a ⭐ on GitHub helps other people find it.
+
 Isola is free, and its source code is public. Anyone may use it, change it and share it, but nobody may sell it or charge for it. See [License](#license).
 
 It can't be on the Mac App Store: Now Playing, the volume/brightness overlay and notification mirroring need private APIs and Accessibility, which the App Store sandbox forbids.
