@@ -12,6 +12,8 @@ struct ClaudeSession: Identifiable, Equatable {
     /// When the current turn started: kept while Claude works or waits for an answer.
     var started: Date
     var updated: Date
+    /// Bundle id of the app Claude runs in.
+    var app: String? = nil
 }
 
 struct CommandResult: Equatable {
@@ -54,12 +56,13 @@ nonisolated struct ListeningPort: Identifiable, Equatable {
 }
 
 enum DevEvent: Equatable {
-    case claude(state: ClaudeSession.State, project: String, session: String? = nil)
+    case claude(state: ClaudeSession.State, project: String, session: String? = nil, app: String? = nil)
     case command(exit: Int, seconds: Int, cmd: String)
 }
 
 /// Claude Code hooks, shell command timings (both arrive as isola:// URLs), GitHub Actions runs via `gh`,
-/// and listening dev-server ports. URLs never trigger actions; the only one is stopping a port's process when clicked.
+/// and listening dev-server ports. URLs never trigger actions: a Claude URL only stores which app it runs in. Only a
+/// click acts, by bringing that app forward or stopping a port's process.
 @Observable final class DevActivities {
     private(set) var lastCommand: CommandResult?
     private(set) var ciRuns: [CIRun] = []
@@ -98,7 +101,7 @@ enum DevEvent: Equatable {
 
     func apply(_ event: DevEvent) {
         switch event {
-        case let .claude(state, project, session):
+        case let .claude(state, project, session, app):
             let id = session ?? project
             if state == .ended {
                 // Closed, cleared or resumed (which starts a new id): its row goes.
@@ -113,14 +116,15 @@ enum DevEvent: Equatable {
             }
             let old = sessions.first { $0.id == id }
             let continues = state != .done && (old?.state == .working || old?.state == .waiting)
+            let app = app ?? old?.app
             sessions.removeAll { $0.id == id }
             sessions.append(ClaudeSession(id: id, project: project, state: state,
-                                          started: continues ? old!.started : .now, updated: .now))
+                                          started: continues ? old!.started : .now, updated: .now, app: app))
             sessions = Array(sessions.sorted { $0.updated > $1.updated }.prefix(8))
             switch state {
             case .working, .idle, .ended: break
-            case .waiting: postClaude(mark: .symbol("questionmark.circle.fill"), title: "Claude needs you", project: project, duration: 8)
-            case .done: postClaude(mark: .check, title: "Claude finished", project: project, duration: 5)
+            case .waiting: postClaude(mark: .symbol("questionmark.circle.fill"), title: "Claude needs you", project: project, app: app, duration: 8)
+            case .done: postClaude(mark: .check, title: "Claude finished", project: project, app: app, duration: 5)
             }
         case let .command(exit, seconds, cmd):
             lastCommand = CommandResult(cmd: cmd, exitCode: exit, seconds: seconds, date: .now)
@@ -133,9 +137,22 @@ enum DevEvent: Equatable {
         }
     }
 
-    private func postClaude(mark: PopupMark, title: String, project: String, duration: TimeInterval) {
+    private func postClaude(mark: PopupMark, title: String, project: String, app: String?, duration: TimeInterval) {
         model.post(IslandActivity(id: "dev.claude", priority: 30, duration: duration,
-                                  kind: .message(symbol: "sparkle", title: title, subtitle: project), tint: .orange, mark: mark))
+                                  kind: .message(symbol: "sparkle", title: title, subtitle: project), tint: .orange, mark: mark,
+                                  opens: app))
+    }
+
+    // MARK: Claude's app
+
+    static func isRunning(_ bundleID: String) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+    }
+
+    /// Only an app that is already running: false when there is none, or macOS refuses.
+    @discardableResult static func bringForward(_ bundleID: String) -> Bool {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else { return false }
+        return app.activate()
     }
 
     // MARK: Pure helpers
@@ -154,7 +171,10 @@ enum DevEvent: Equatable {
         case "claude":
             guard let state = value("state").flatMap(ClaudeSession.State.init(rawValue:)) else { return nil }
             let project = value("project").flatMap { $0.isEmpty ? nil : $0 } ?? "Claude Code"
-            return .claude(state: state, project: project, session: value("session").flatMap { $0.isEmpty ? nil : $0 })
+            let app = value("app").flatMap { id in
+                !id.isEmpty && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || ".-".contains($0)) } ? id : nil
+            }
+            return .claude(state: state, project: project, session: value("session").flatMap { $0.isEmpty ? nil : $0 }, app: app)
         case "command":
             guard let exit = value("exit").flatMap({ Int($0) }),
                   let seconds = value("seconds").flatMap({ Int($0) }), seconds >= 0 else { return nil }

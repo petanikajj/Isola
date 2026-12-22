@@ -276,19 +276,18 @@ private struct WidgetOptions: View {
                 Text("Select text anywhere and press ⌃⌥D. Needs Accessibility.")
             }
         case .devActivities:
-            Section("Hooks") {
-                LabeledContent {
-                    Button("Copy") { copy(DevActivities.claudeHooksSnippet(scriptPath: dev.hookScriptPath)) }
-                } label: {
-                    Text("Claude Code")
-                    Text("Merge into ~/.claude/settings.json hooks, replacing an older copy.")
-                }
+            Section {
+                ClaudeHooksRow(snippet: DevActivities.claudeHooksSnippet(scriptPath: dev.hookScriptPath))
                 LabeledContent {
                     Button("Copy") { copy(DevActivities.zshSnippet(scriptPath: dev.hookScriptPath)) }
                 } label: {
                     Text("Terminal (zsh)")
                     Text("Add to ~/.zshrc, replacing an older copy. Shows commands that take over 10 s.")
                 }
+            } header: {
+                Text("Hooks")
+            } footer: {
+                Text("Turn On changes ~/.claude/settings.json and keeps the old version beside it as settings.json.before-isola. If your settings are somewhere else, use Copy.")
             }
             Section {
                 StringListEditor(placeholder: "owner/repo", items: $preferences.devRepos,
@@ -311,5 +310,63 @@ private struct WidgetOptions: View {
 
     private func languageName(_ code: String) -> String {
         Locale.current.localizedString(forIdentifier: code) ?? code
+    }
+}
+
+private struct ClaudeHooksRow: View {
+    let snippet: String
+    @State private var status: ClaudeHooks.Status = .off
+    @State private var problem: String?
+
+    var body: some View {
+        LabeledContent {
+            HStack {
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(snippet, forType: .string)
+                }
+                switch status {
+                case .off, .noClaude: Button("Turn On") { turn(on: true) }.disabled(status == .noClaude)
+                case .on: Button("Turn Off") { turn(on: false) }
+                case .outdated: Button("Update") { turn(on: true) }
+                case .unreadable: EmptyView()
+                }
+            }
+        } label: {
+            Text("Claude Code")
+            Text(explanation)
+            if let problem, status != .unreadable { Text(problem).foregroundStyle(.red) }   // the explanation says it already
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            problem = nil
+            refresh()
+        }
+    }
+
+    private var explanation: String {
+        switch status {
+        case .off: "Shows when Claude needs you or has finished."
+        case .on: "On. Shows when Claude needs you or has finished."
+        case .outdated: "The setup is out of date."
+        case .noClaude: "Claude Code isn't set up on this Mac."
+        case .unreadable: ClaudeHooks.Problem.unreadable.localizedDescription
+        }
+    }
+
+    private func refresh() { status = ClaudeHooks.status(of: ClaudeHooks.settingsURL, snippet: snippet) }
+
+    private func turn(on: Bool) {
+        do {
+            if on {
+                try ClaudeHooks.turnOn(ClaudeHooks.settingsURL, snippet: snippet)
+            } else {
+                try ClaudeHooks.turnOff(ClaudeHooks.settingsURL)
+            }
+            problem = nil
+        } catch {
+            problem = error.localizedDescription
+        }
+        refresh()
     }
 }

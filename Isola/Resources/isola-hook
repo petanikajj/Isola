@@ -37,7 +37,8 @@ case $1 in
         *) exit 0 ;;
       esac
     fi
-    /usr/bin/open -g "isola://claude?state=$state&project=$(enc "$project")${session:+&session=$(enc "$session")}&token=$token" &
+    # macOS sets __CFBundleIdentifier for whatever an app starts: that's the app a click on the alert brings forward.
+    /usr/bin/open -g "isola://claude?state=$state&project=$(enc "$project")${session:+&session=$(enc "$session")}${__CFBundleIdentifier:+&app=$(enc "$__CFBundleIdentifier")}&token=$token" &
     ;;
   command)
     secs=${3%%.*}   # SECONDS can be a float in the user's shell

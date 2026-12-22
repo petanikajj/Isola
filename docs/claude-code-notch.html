@@ -20,15 +20,17 @@
   <p><a href="./">← Isola</a></p>
   <h1>See when Claude Code needs you</h1>
   <p>Claude Code often stops to ask for permission while you're in another window, and you find out ten minutes later. Isola shows an alert in the MacBook notch when Claude Code <b>needs you</b> and when it has <b>finished</b>, whatever app you're in. The menu bar panel lists every session and how long it has been working.</p>
+  <p>Click “Claude needs you”, “Claude finished” or a session in that list to bring forward the app Claude runs in, if it is still open. It opens the app, not the exact tab. While one of these alerts is showing, resting the pointer on it doesn't open the island, so you have time to click.</p>
   <p>On a screen without a notch, the same alert appears in the middle of the menu bar.</p>
 
   <h2>Set it up</h2>
   <ol>
     <li><a href="https://github.com/petanikajj/Isola/releases/latest">Download Isola</a>, move it to Applications and open it.</li>
     <li>Open <b>Settings → Widgets</b> and turn on <b>Developer Activities</b>.</li>
-    <li>Click ⓘ next to it and copy the Claude Code hooks.</li>
-    <li>Merge them into the <code>hooks</code> section of <code>~/.claude/settings.json</code>.</li>
+    <li>Click ⓘ next to it, then <b>Turn On</b> next to Claude Code.</li>
   </ol>
+  <p>This changes only Isola's part of <code>~/.claude/settings.json</code> and keeps the old version beside it as <code>settings.json.before-isola</code>. Running Claude Code sessions normally pick the change up without a restart. The button then becomes <b>Turn Off</b>, or <b>Update</b> when the setup is out of date (for example after Isola was moved).</p>
+  <p>If you keep your Claude settings somewhere else (<code>CLAUDE_CONFIG_DIR</code>), click <b>Copy</b> and merge the snippet into the <code>hooks</code> section by hand.</p>
 
   <h2>It also shows</h2>
   <ul>

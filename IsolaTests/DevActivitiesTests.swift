@@ -20,9 +20,17 @@ struct DevActivitiesTests {
         }
     }
 
+    @Test func parsesApp() {
+        func parse(_ query: String) -> DevEvent? { DevActivities.parse(URL(string: "isola://claude?state=done\(query)")!) }
+        #expect(parse("&app=com.apple.Terminal") == .claude(state: .done, project: "Claude Code", app: "com.apple.Terminal"))
+        for query in ["", "&app=", "&app=a/b", "&app=a%20b", "&app=x;y"] {
+            #expect(parse(query) == .claude(state: .done, project: "Claude Code"), "\(query)")
+        }
+    }
+
     @Test func capsLongStrings() {
         let long = String(repeating: "a", count: 500)
-        guard case let .claude(_, project, _)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
+        guard case let .claude(_, project, _, _)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
             Issue.record("not parsed"); return
         }
         #expect(project.count == 200)

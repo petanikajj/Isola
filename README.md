@@ -68,7 +68,7 @@ Your settings and permissions stay as they were.
 
 ### Uninstalling
 
-1. If you set up Developer Activities, remove Isola's lines from `~/.zshrc` and Isola's hooks from `~/.claude/settings.json` first. Otherwise your terminal shows an error after long commands once Isola is gone.
+1. If you set up Developer Activities, first click **Turn Off** next to Claude Code (Settings → Widgets, ⓘ next to Developer Activities) and remove Isola's lines from `~/.zshrc`. If your Claude settings are somewhere else, remove Isola's hooks there by hand. Otherwise your terminal shows an error after long commands once Isola is gone.
 2. If **Open Isola when you log in** is on, turn it off in Settings → General.
 3. Quit Isola (menu bar icon → Quit Isola) and drag `Isola.app` from Applications to the Trash.
 
@@ -173,17 +173,17 @@ All opt-in and off by default; nothing listens, polls or asks for permissions un
 - **Focus Coach**: focus and break sessions with a progress ring, a "Focus done" / "Break over" alert, and a nudge after a minute in a distracting app you listed. Today's focus time is shown.
 - **Smart Context**: when the island opens, puts Now Playing first while something plays (not during a call or meeting) and the Shelf first in a browser.
 - **Notch-to-Notch sharing**: send files from the Shelf to your other Macs. Macs find each other over Bonjour and connect with TLS using a pre-shared key: generate a key on one Mac, paste it into "Use Key" on the others. Received files land in the shelf. macOS asks for Local Network access.
-- **Developer activities**: Claude Code (working / needs you / finished), long terminal commands (over 10 s), GitHub Actions results for repos you list (via the `gh` CLI you are signed in to), and local listening ports.
+- **Developer activities**: Claude Code (working / needs you / finished), long terminal commands (over 10 s), GitHub Actions results for repos you list (via the `gh` CLI you are signed in to), and local listening ports. Clicking a Claude alert, or a Claude session in the menu bar panel, brings forward the app Claude runs in, if it is still open.
 
 ### Developer setup
 
-Open Settings → Widgets, click ⓘ next to Developer Activities and use the Copy buttons:
+Open Settings → Widgets, click ⓘ next to Developer Activities:
 
-1. **Claude Code hooks**: merge the snippet into the `hooks` section of `~/.claude/settings.json`.
-2. **Terminal (zsh)**: add the snippet to `~/.zshrc`.
+1. **Claude Code hooks**: click **Turn On** next to Claude Code. This changes only Isola's part of `~/.claude/settings.json` and keeps the old version beside it as `settings.json.before-isola`. Running Claude Code sessions normally pick the change up without a restart. If you keep your Claude settings somewhere else (`CLAUDE_CONFIG_DIR`), click **Copy** and merge the snippet into the `hooks` section by hand.
+2. **Terminal (zsh)**: click **Copy** and add the snippet to `~/.zshrc`.
 3. **GitHub repositories**: add `owner/repo` names and run `gh auth login` once.
 
-After an update, copy both snippets again and replace the old ones: an older copy keeps working, but shows more than it needs to.
+After an update, copy the terminal snippet again and replace the old one: an older copy keeps working, but shows more than it needs to. For Claude Code, click **Update** if Settings shows it.
 
 The hook script (`isola-hook`, bundled in `Isola.app/Contents/Resources`) talks to the app through `isola://` URLs.
 

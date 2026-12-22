@@ -84,8 +84,8 @@ struct DevWidget: View {
         }
     }
 
-    private func claudeRow(_ s: ClaudeSession) -> some View {
-        line(symbol: "sparkle", tint: .orange, s.project, trailing: Group {
+    @ViewBuilder private func claudeRow(_ s: ClaudeSession) -> some View {
+        let row = line(symbol: "sparkle", tint: .orange, s.project, trailing: Group {
             switch s.state {
             case .working:
                 HStack(spacing: 3) {
@@ -96,6 +96,13 @@ struct DevWidget: View {
             case .done, .idle, .ended: Text("done").foregroundStyle(.green)
             }
         }.font(.system(size: 9)))
+        if let app = s.app, DevActivities.isRunning(app) {
+            Button { DevActivities.bringForward(app) } label: { row.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help("Open the app Claude runs in")
+        } else {
+            row
+        }
     }
 
     private func commandRow(_ c: CommandResult) -> some View {

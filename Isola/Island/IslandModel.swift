@@ -15,6 +15,8 @@ struct IslandActivity: Identifiable, Equatable {
     var mark: PopupMark? = nil
     /// App icon for the left side instead of the symbol.
     var appPath: String? = nil
+    /// Bundle id of the app a click brings forward.
+    var opens: String? = nil
 
     /// Turns a device card back into the plain peek.
     mutating func dropCard() {
@@ -65,6 +67,12 @@ struct IslandActivity: Identifiable, Equatable {
     @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
 
     var current: IslandActivity? { activities.first }
+
+    /// The app a click on the closed island brings forward; nil when a click just opens the island.
+    func clickTarget(isRunning: (String) -> Bool) -> String? {
+        guard state != .expanded, let id = current?.opens, isRunning(id) else { return nil }
+        return id
+    }
 
     /// One picture each side.
     static let pictureWing: CGFloat = 46

@@ -37,6 +37,8 @@ final class NotchWindowController {
     /// How long the cursor rests on an idle pretend notch before the island opens: long enough to click a menu under it.
     private static let pretendDwell = 0.5
     private var hoverBlocked = false       // a swipe closed or used the island: no hover-open until the cursor leaves
+    /// The second click of a double-click on an alert mustn't open the island.
+    private var alertClicked = Date.distantPast
 
     init(model: IslandModel, preferences: Preferences, media: MediaService, rootView: AnyView) {
         self.model = model
@@ -158,7 +160,10 @@ final class NotchWindowController {
         // Idle on a pretend notch the island is invisible and app menus may sit under it: clicks go to them, and
         // only resting there opens it. (With open-on-hover off a click still has to, or nothing could.)
         let passThrough = model.idleHidden && preferences.openOnHover
+        let tookClicks = !panel.ignoresMouseEvents
         panel.ignoresMouseEvents = !inside || passThrough
+        // An alert that a click answers. Only looked up over the island: this runs on every mouse move.
+        let target = inside ? model.clickTarget(isRunning: DevActivities.isRunning) : nil
         let hovering = inside && model.state != .expanded
         if model.isHovering != hovering {
             model.isHovering = hovering
@@ -179,7 +184,14 @@ final class NotchWindowController {
             hoverBlocked = true   // the click was for a menu; don't open over it
         } else if type == .leftMouseDown {
             if inside {
-                if preferences.openOnClick && model.state != .expanded { expand() }
+                // Not when the click went to the app below: an alert can appear under a resting pointer.
+                if tookClicks, let target, let id = model.current?.id, DevActivities.bringForward(target) {
+                    alertClicked = .now
+                    model.dismiss(id: id)
+                    cancelHover()
+                    hoverBlocked = true   // don't open under the pointer that just clicked
+                } else if preferences.openOnClick, model.state != .expanded,
+                          -alertClicked.timeIntervalSinceNow > NSEvent.doubleClickInterval { expand() }
             } else if model.state == .expanded {
                 collapse()
                 return
@@ -189,11 +201,15 @@ final class NotchWindowController {
         if inside {
             cancelClose()
             model.isPinnedOpen = false
-            if model.state != .expanded, preferences.openOnHover, hoverTask == nil, !swipeActive, !hoverBlocked {
+            // No opening on hover over a clickable alert: the island would be open before the click.
+            if model.state != .expanded, preferences.openOnHover, hoverTask == nil, !swipeActive, !hoverBlocked,
+               target == nil {
                 hoverTask = Task { [weak self] in
                     try? await Task.sleep(for: .seconds(passThrough ? Self.pretendDwell : self?.preferences.hoverDelay ?? 0.15))
                     guard !Task.isCancelled, let self else { return }
                     self.hoverTask = nil
+                    // Asked again: an alert can arrive while the pointer is already resting here.
+                    guard self.model.clickTarget(isRunning: DevActivities.isRunning) == nil else { return }
                     if self.model.state != .expanded { self.expand() }
                 }
             }

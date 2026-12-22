@@ -247,6 +247,29 @@ import Testing
         #expect(try #require(dev.claude.first?.started) > started)   // a new prompt starts a new turn
     }
 
+    @Test func alertsRememberTheApp() {
+        let model = IslandModel()
+        let dev = DevActivities(model: model, preferences: prefs())
+        dev.apply(.claude(state: .waiting, project: "a", app: "com.apple.Terminal"))
+        #expect(model.current?.opens == "com.apple.Terminal")
+        dev.apply(.claude(state: .done, project: "a"))   // an event without the app keeps the session's
+        #expect(model.current?.opens == "com.apple.Terminal" && dev.claude.first?.app == "com.apple.Terminal")
+    }
+
+    @Test func onlyAPeekingAlertWithARunningAppIsClickable() {
+        let model = IslandModel()
+        let dev = DevActivities(model: model, preferences: prefs())
+        dev.apply(.claude(state: .waiting, project: "a", app: "com.apple.Terminal"))
+        #expect(model.clickTarget(isRunning: { _ in true }) == "com.apple.Terminal")
+        #expect(model.clickTarget(isRunning: { _ in false }) == nil)
+        model.expand()
+        #expect(model.clickTarget(isRunning: { _ in true }) == nil)
+        model.collapse()
+        dev.apply(.claude(state: .waiting, project: "b"))
+        #expect(model.clickTarget(isRunning: { _ in true }) == nil)
+        #expect(!DevActivities.bringForward("does.not.exist"))
+    }
+
     @Test func emptyTokenMatchesNothing() {
         #expect(DevActivities.parse(URL(string: "isola://claude?state=waiting&token=")!, token: "") == nil)
     }
@@ -259,7 +282,7 @@ import Testing
     }
 
     /// Runs the bundled hook with Isola, the token and `open` replaced, and returns the URL it would open.
-    private func hook(_ args: [String], stdin: String?) throws -> String {
+    private func hook(_ args: [String], stdin: String?, app: String? = nil) throws -> String {
         let source = try #require(Bundle.main.url(forResource: "isola-hook", withExtension: nil))
         var script = try String(contentsOf: source, encoding: .utf8)
         for (real, fake) in [("/usr/bin/pgrep -qx -U $UID Isola", "true"), ("/usr/bin/open -g", "print -r --"),
@@ -276,6 +299,10 @@ import Testing
         p.arguments = ["-f", file.path] + args
         p.standardInput = try FileHandle(forReadingFrom: input)
         p.standardOutput = out
+        // Set by whatever started the tests, and the hook reports it.
+        var environment = ProcessInfo.processInfo.environment
+        environment["__CFBundleIdentifier"] = app
+        p.environment = environment
         try p.run()
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
@@ -288,6 +315,8 @@ import Testing
             try hook(["claude", state], stdin: json.replacingOccurrences(of: "TYPE", with: type))
         }
         #expect(try url("waiting", "permission_prompt") == "isola://claude?state=waiting&project=My%20App&session=x&token=T")
+        #expect(try hook(["claude", "done"], stdin: json, app: "com.apple.Terminal")
+            == "isola://claude?state=done&project=My%20App&session=x&app=com.apple.Terminal&token=T")
         // Also with the old snippet, which has no matcher.
         #expect(try url("waiting", "idle_prompt").contains("state=idle"))
         for type in ["auth_success", "agent_completed", "computer_use_enter"] { #expect(try url("waiting", type).isEmpty, "\(type)") }
