@@ -109,6 +109,29 @@ final class FilesAuditTests {
         #expect(part.message == "Moved 1 item to the Trash. 1 couldn't be moved (Busy.): com.foo.App.plist.")
     }
 
+    /// Apps from the App Store or an installer belong to root. A folder without write access is refused the same way.
+    @Test func finderMovesWhatIsolaMayNot() async throws {
+        let app = fm.temporaryDirectory.appending(path: "IsolaLocked-\(UUID().uuidString).app")
+        try fm.createDirectory(at: app, withIntermediateDirectories: true)
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: app.path)
+        defer { try? fm.removeItem(at: app) }
+        var asked: [[URL]] = []
+        let cancelled = await CareFiles.recycle([app]) { asked.append($0); return "Cancelled." }
+        #expect(cancelled.moved.isEmpty && cancelled.error == "Cancelled." && asked == [[app]])
+        let done = await CareFiles.recycle([app]) { urls in
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+            return nil
+        }
+        #expect(done.moved == [app] && done.error == nil)
+    }
+
+    @Test func missingFilesAreNotSentToFinder() async {
+        let gone = fm.temporaryDirectory.appending(path: "IsolaGone-\(UUID().uuidString)")
+        var asked = false
+        let result = await CareFiles.recycle([gone]) { _ in asked = true; return nil }
+        #expect(result.moved.isEmpty && !asked)
+    }
+
     @Test func alertListsEverythingAndReturnDoesNothing() throws {
         let urls = (1...30).map { URL(filePath: "/tmp/thing\($0)") }
         let alert = trashAlert(urls.map { CareItem(url: $0) }, app: "Foo")

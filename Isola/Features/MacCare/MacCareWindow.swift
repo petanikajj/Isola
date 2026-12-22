@@ -65,14 +65,47 @@ nonisolated enum CareFiles {
         urls.map { ($0.path as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n")
     }
 
-    /// Moves the URLs to the Trash (Finder asks for an admin password itself when needed).
-    static func recycle(_ urls: [URL]) async -> (moved: Set<URL>, error: String?) {
-        await withCheckedContinuation { done in
+    /// Moves the URLs to the Trash. What Isola may not move itself (apps from the App Store or an installer belong to
+    /// root) goes through `finder`, which asks for an admin password.
+    static func recycle(_ urls: [URL], finder: ([URL]) async -> String? = askFinder) async -> (moved: Set<URL>, error: String?) {
+        var (moved, error): (Set<URL>, NSError?) = await withCheckedContinuation { done in
             NSWorkspace.shared.recycle(urls) { moved, error in
                 // Compared by path: the keys may differ from what was passed in by a trailing slash.
                 let paths = Set(moved.keys.map(\.standardizedFileURL.path))
-                done.resume(returning: (Set(urls.filter { paths.contains($0.standardizedFileURL.path) }), error?.localizedDescription))
+                done.resume(returning: (Set(urls.filter { paths.contains($0.standardizedFileURL.path) }), error as NSError?))
             }
+        }
+        let exists = { (url: URL) in (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil }
+        let refused = urls.filter { !moved.contains($0) && exists($0) }
+        guard let denied = error, denied.domain == NSCocoaErrorDomain, denied.code == NSFileWriteNoPermissionError,
+              !refused.isEmpty else { return (moved, error?.localizedDescription) }
+        let reason = await finder(refused)
+        moved.formUnion(refused.filter { !exists($0) })
+        return (moved, moved.count == urls.count ? nil : reason ?? denied.localizedDescription)
+    }
+
+    /// Has Finder move the URLs to the Trash. Returns why it didn't, when there is something clearer to say than
+    /// the original error.
+    static func askFinder(_ urls: [URL]) async -> String? {
+        // Detached: the reply comes only after the password dialog is answered.
+        let status = await Task.detached { () -> Int in
+            let event = NSAppleEventDescriptor(eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEDelete),
+                                               targetDescriptor: NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder"),
+                                               returnID: AEReturnID(kAutoGenerateReturnID),
+                                               transactionID: AETransactionID(kAnyTransactionID))
+            let files = NSAppleEventDescriptor.list()
+            for url in urls { files.insert(NSAppleEventDescriptor(fileURL: url), at: 0) }   // 0 appends
+            event.setParam(files, forKeyword: keyDirectObject)
+            do {
+                let reply = try event.sendEvent(options: [.waitForReply, .canInteract], timeout: 600)
+                return Int(reply.paramDescriptor(forKeyword: keyErrorNumber)?.int32Value ?? 0)
+            } catch { return (error as NSError).code }
+        }.value
+        return switch status {
+        case Int(userCanceledErr): "The password prompt was cancelled."
+        case errAEEventNotPermitted: "Allow Isola to control Finder in System Settings → Privacy & Security → Automation."
+        case 0: nil
+        default: "Finder couldn't move it (error \(status))."
         }
     }
 }
@@ -114,9 +147,9 @@ nonisolated enum CareFiles {
 }
 
 /// Moves the items to the Trash and describes what happened. `first` goes before the rest: if it can't be moved
-/// (admin password cancelled, no App Management), nothing else is.
+/// (admin password cancelled, Finder control not allowed), nothing else is.
 func trashReport(_ items: [CareItem], first: URL? = nil,
-                 recycle: ([URL]) async -> (moved: Set<URL>, error: String?) = CareFiles.recycle) async -> (moved: Set<URL>, message: String) {
+                 recycle: ([URL]) async -> (moved: Set<URL>, error: String?) = { await CareFiles.recycle($0) }) async -> (moved: Set<URL>, message: String) {
     let rest = items.map(\.url).filter { $0 != first }
     var moved: Set<URL> = [], error: String?
     if let first, rest.count < items.count {

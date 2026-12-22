@@ -88,6 +88,7 @@ targets:
         NSBluetoothAlwaysUsageDescription: "Isola shows your Bluetooth devices' battery when they connect."
         NSCalendarsFullAccessUsageDescription: "Isola shows your upcoming events and alerts you before they start."
         NSRemindersFullAccessUsageDescription: "Isola shows and completes your reminders."
+        NSAppleEventsUsageDescription: "Isola asks Finder to move apps that need an admin password to the Trash."
         NSCameraUsageDescription: "Isola shows a live mirror while the Camera Mirror widget is open."
         NSAudioCaptureUsageDescription: "Isola reads system audio to animate the music visualizer and to change the volume of single apps."
         NSLocationUsageDescription: "Isola shows the weather where you are."

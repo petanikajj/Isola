@@ -122,6 +122,7 @@ Isola asks for each permission only when the feature that needs it is on. Grant 
 - **Camera**: only while the Camera Mirror widget is visible.
 - **Accessibility** also powers the experimental Notifications feature, which reads notification banners from the Notification Center UI.
 - **System Audio Recording**: only with "Real audio visualizer" or App Volume on. Taps system audio to drive the visualizer with real levels, and taps single apps to change their volume. Without it, the bars are animated and App Volume can't change anything.
+- **Automation (Finder)**: only when Mac Care removes something Isola may not move itself, such as an app from the App Store or an installer. Finder then asks for your admin password; Isola never sees it.
 
 ## Now Playing
 
