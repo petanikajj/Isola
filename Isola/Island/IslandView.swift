@@ -146,14 +146,18 @@ struct IslandView: View {
     }
 
     private var island: some View {
-        ZStack(alignment: .top) {
-            background
-            content
-                .animation(contentIn, value: model.state)
-                .animation(contentIn, value: model.current?.id)
-                .clipShape(shape)
-        }
-        .frame(width: drawnWidth, height: drawnHeight, alignment: .top)
+        // An overlay, not a stack: the open content has a fixed size, and in a stack it would push the shape to that
+        // size at once instead of letting the springs stretch it.
+        background
+            .frame(width: drawnWidth, height: drawnHeight)
+            .overlay(alignment: .top) {
+                // Its own stack: without one there is room for a single view, and the old content is cut off, not blurred out.
+                ZStack(alignment: .top) { content }
+                    .animation(contentIn, value: model.state)
+                    .animation(contentIn, value: model.current?.id)
+                    .frame(width: drawnWidth, height: drawnHeight, alignment: .top)
+                    .clipShape(shape)
+            }
         .opacity(model.idleHidden ? 0 : 1)
         .animation(.easeOut(duration: 0.2), value: model.idleHidden)
         .contentShape(shape)
