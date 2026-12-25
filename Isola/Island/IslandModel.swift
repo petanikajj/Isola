@@ -60,6 +60,10 @@ struct IslandActivity: Identifiable, Equatable {
 
     /// True while a file is being dragged near the island; the window controller keeps it expanded.
     var isFileDragActive = false
+    /// Window snapping takes over the open island: picking a spot, then offering windows for the rest.
+    var snap: SnapPhase?
+    /// Puts a window in the next empty spot (set by the window controller).
+    @ObservationIgnored var fillSnap: ((SnapWindow) -> Void)?
     var notchSize = CGSize(width: 185, height: 32)
     private(set) var state: IslandState = .compact
     /// Sorted by priority desc, then most recently posted first.
@@ -102,7 +106,7 @@ struct IslandActivity: Identifiable, Equatable {
     /// Pill/floating extras, kept here so tests can check them without UI.
     static let floatingGap: CGFloat = 6
     /// Top row 22 + gap + cards + bottom padding.
-    static let floatingCardHeight: CGFloat = 22 + topGap + IslandLayout.cardHeight + contentPadding
+    static let floatingCardHeight: CGFloat = floatingTopRow + topGap + IslandLayout.cardHeight + contentPadding
 
     var style: IslandStyle = .notch
     /// Cursor is over the closed/peek island (set by the window controller).
@@ -123,6 +127,16 @@ struct IslandActivity: Identifiable, Equatable {
     static func expandedHeight(style: IslandStyle, notchHeight: CGFloat) -> CGFloat {
         style == .floating ? notchHeight + floatingGap + floatingCardHeight
                            : notchHeight + topGap + IslandLayout.cardHeight + contentPadding
+    }
+
+    /// Top row of the open Floating card; the other styles have the notch strip there.
+    static let floatingTopRow: CGFloat = 22
+
+    /// Where the open island's content (contentWidth x cardHeight) starts, from the island's top left corner.
+    var contentOrigin: CGPoint {
+        let open = Self.size(style: style, state: .expanded, notchSize: notchSize, wing: Self.wing(for: current))
+        let top = style == .floating ? notchSize.height + Self.floatingGap + Self.floatingTopRow : notchSize.height
+        return CGPoint(x: (open.width - Self.contentWidth) / 2, y: top + Self.topGap)
     }
 
     static func size(style: IslandStyle, state: IslandState, notchSize: CGSize, wing: CGFloat) -> CGSize {
@@ -241,6 +255,7 @@ struct IslandActivity: Identifiable, Equatable {
     func collapse() {
         isPinnedOpen = false
         spotlight = nil
+        snap = nil
         state = activities.isEmpty ? .compact : .peek
     }
 }

@@ -372,10 +372,18 @@ struct IslandView: View {
         // Line up with the cards below; in the pill the big top corners need more room.
         .padding(.horizontal, floating ? 14 : max(IslandModel.sideInset(style: model.style, notchHeight: model.notchSize.height),
                                                    endInset + 8))
-        .frame(height: floating ? 22 : model.notchSize.height)
+        .frame(height: floating ? IslandModel.floatingTopRow : model.notchSize.height)
     }
 
     @ViewBuilder private var widgetStrip: some View {
+        if let phase = model.snap {
+            SnapView(phase: phase) { model.fillSnap?($0) }
+        } else {
+            widgetCards
+        }
+    }
+
+    @ViewBuilder private var widgetCards: some View {
         if widgets.isEmpty {
             Text("Turn on widgets in Settings")
                 .font(.system(size: 11)).foregroundStyle(.secondary)

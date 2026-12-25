@@ -32,6 +32,9 @@ final class NotchWindowController {
     private var isFileDrag = false
     private var dragStartedInside = false
     private let dragPasteboard = NSPasteboard(name: .drag)
+    private var snapStart: CGPoint?         // mouse-down that may turn into a window drag
+    private var windowDrag: WindowDrag?
+    private var otherWindows: Task<[SnapWindow], Never>?   // looked up while picking, so they are there at the drop
     private var swipe = IslandSwipe()
     private var swipeActive = false         // a two-finger gesture that began on the island is going on
     /// How long the cursor rests on an idle pretend notch before the island opens: long enough to click a menu under it.
@@ -84,6 +87,7 @@ final class NotchWindowController {
             })
         }
         model.style = preferences.islandStyle
+        model.fillSnap = { [weak self] in self?.fillSnap(with: $0) }
         observePreferences()
     }
 
@@ -154,6 +158,7 @@ final class NotchWindowController {
     private func handleMouse(_ type: NSEvent.EventType) {
         guard panel.isVisible, let hit = hitRects() else { return }
         trackFileDrag(type)
+        if trackWindowDrag(type) { return }
         // A drag that began on the island (the seek bar, a Shelf file) stays with it wherever the cursor goes.
         let dragging = dragStartedInside && NSEvent.pressedMouseButtons & 1 != 0
         let inside = isInside(hit) || model.isFileDragActive || dragging
@@ -254,7 +259,115 @@ final class NotchWindowController {
         guard near else { return }
         panel.ignoresMouseEvents = false
         cancelClose()
+        model.snap = nil   // the drop zone goes over the widgets, not over an offer of windows
         if model.state != .expanded { expand() }
+    }
+
+    // MARK: Window snapping
+
+    /// Shows the layouts while another app's window is dragged into the notch, and snaps it when it is let go on one.
+    /// True while a window is being dragged: nothing else in the island should react to the mouse then.
+    private func trackWindowDrag(_ type: NSEvent.EventType) -> Bool {
+        let point = NSEvent.mouseLocation
+        if type == .leftMouseDown {
+            windowDrag = nil
+            snapStart = preferences.isEnabled(.windowSnap) && !dragStartedInside && Permissions.accessibility ? point : nil
+            return false
+        }
+        guard type != .leftMouseUp, NSEvent.pressedMouseButtons & 1 != 0 else {
+            let dragged = windowDrag
+            windowDrag = nil
+            snapStart = nil
+            guard case .picking = model.snap else { return false }
+            // A mouse-up that never came here isn't a drop.
+            if type == .leftMouseUp, let dragged, let spot = snapSpot(at: point) {
+                drop(dragged, at: spot)
+            } else {
+                endSnap()
+            }
+            return true
+        }
+        guard type == .leftMouseDragged, !isFileDrag else { return windowDrag?.isMoving == true }
+        if let start = snapStart {   // the first move: looked up now, so plain clicks cost nothing
+            snapStart = nil
+            windowDrag = WindowSnapper.dragStarting(at: start)
+        }
+        windowDrag?.sample()
+        guard windowDrag?.isMoving == true, let geometry else { return false }
+        if case let .picking(old) = model.snap {
+            if hitRects().map({ isInside($0, at: point) }) == true {
+                let spot = snapSpot(at: point)
+                if spot != old {
+                    model.snap = .picking(spot)
+                    if spot != nil { Haptics.play(.hover, preferences) }
+                }
+            } else {
+                collapse()   // dragged away again
+            }
+        } else if geometry.snapTrigger.contains(point) {
+            cancelClose()
+            model.snap = .picking(nil)
+            if let id = windowDrag?.id { otherWindows = Task { await WindowSnapper.others(than: id) } }
+            expand()
+        }
+        return true
+    }
+
+    private func snapSpot(at point: CGPoint) -> SnapSpot? {
+        guard let geometry else { return nil }
+        let island = geometry.islandRect(size: model.size), origin = model.contentOrigin
+        return SnapPicker.spot(at: CGPoint(x: point.x - island.minX - origin.x, y: island.maxY - point.y - origin.y))
+    }
+
+    private func drop(_ window: WindowDrag, at spot: SnapSpot) {
+        guard let screen else { return endSnap() }
+        let area = WindowSnapper.area(of: screen), filled = [spot.cell], others = otherWindows
+        let placing = Task { await WindowSnapper.place(window.id, pid: window.pid, at: spot, in: area) }
+        guard SnapPhase.nextCell(spot.layout, filled: filled) != nil else { return endSnap() }
+        // The layout slides over at once; the windows follow when they are known, usually right away.
+        let waiting = SnapPhase.offering(spot.layout, filled: filled, windows: [])
+        model.snap = waiting
+        panel.ignoresMouseEvents = false   // the pointer is on the island and may click before it moves again
+        Task {
+            let windows = await others?.value ?? []
+            if model.snap == waiting { offer(spot.layout, filled: filled, windows: windows) }
+            if await !placing.value, case .offering(spot.layout, filled, _) = model.snap { endSnap() }
+        }
+    }
+
+    /// A click on an offered window. The island moves on without waiting for it: the list only has windows that can move.
+    private func fillSnap(with window: SnapWindow) {
+        guard let screen, case .offering(let layout, var filled, let windows) = model.snap,
+              let cell = SnapPhase.nextCell(layout, filled: filled) else { return }
+        let area = WindowSnapper.area(of: screen), spot = SnapSpot(layout: layout, cell: cell)
+        Task { await WindowSnapper.place(window.id, pid: window.pid, at: spot, in: area, raise: true) }
+        filled.append(cell)
+        offer(layout, filled: filled, windows: windows.filter { $0.id != window.id })
+    }
+
+    private func offer(_ layout: SnapLayout, filled: [Int], windows: [SnapWindow]) {
+        guard let phase = SnapPhase.offer(layout, filled: filled, windows: windows) else { return endSnap() }
+        model.snap = phase
+    }
+
+    /// Walks through a snap without a mouse: the layouts, the app's front window on the right half, then the offer,
+    /// filled with the same app's next window.
+    func testSnap(app name: String) async {
+        let mine = { NSRunningApplication(processIdentifier: $0)?.localizedName == name }
+        guard let window = WindowSnapper.windows().first(where: { mine($0.pid) }) else { return }
+        model.snap = .picking(SnapSpot(layout: .halves, cell: 1))
+        model.isPinnedOpen = true
+        otherWindows = Task { await WindowSnapper.others(than: window.id) }
+        expand()
+        try? await Task.sleep(for: .seconds(4))
+        drop(WindowDrag(id: window.id, pid: window.pid, frame: window.frame), at: SnapSpot(layout: .halves, cell: 1))
+        try? await Task.sleep(for: .seconds(4))
+        if case let .offering(_, _, windows)? = model.snap, let next = windows.first(where: { mine($0.pid) }) { fillSnap(with: next) }
+    }
+
+    private func endSnap() {
+        collapse()
+        hoverBlocked = true   // the pointer still rests on the notch; don't open again under it
     }
 
     // MARK: Swipes
@@ -263,7 +376,8 @@ final class NotchWindowController {
     /// True keeps the event from the views: a gesture is the island's from its first event on. If the widget strip
     /// saw the start, AppKit would let it track the rest by itself and no more events would come by here.
     private func swallowsScroll(_ event: NSEvent) -> Bool {
-        guard preferences.swipeGestures, event.hasPreciseScrollingDeltas, event.window === panel else { return false }
+        // The offered windows scroll sideways.
+        guard model.snap == nil, preferences.swipeGestures, event.hasPreciseScrollingDeltas, event.window === panel else { return false }
         guard event.momentumPhase == [], !event.phase.contains(.mayBegin) else { return true }
         if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
             swipeActive = false
@@ -371,6 +485,8 @@ final class NotchWindowController {
         model.isShown = false
         model.isHovering = false
         model.isFileDragActive = false
+        windowDrag = nil
+        snapStart = nil
         swipeActive = false
         media.pull = 0
         if model.state == .expanded { model.collapse() }
@@ -383,8 +499,7 @@ final class NotchWindowController {
                                               kCGNullWindowID) as? [[String: Any]] ?? []
         guard let primary = NSScreen.screens.first else { return (false, nil) }
         // AppKit (origin bottom-left) -> CoreGraphics (origin top-left of the primary screen).
-        let f = screen.frame
-        let cgFrame = CGRect(x: f.minX, y: primary.frame.maxY - f.maxY, width: f.width, height: f.height)
+        let cgFrame = WindowSnapper.flip(screen.frame, primaryHeight: primary.frame.maxY)
         let front = list.lazy.compactMap { info -> (pid: pid_t, bounds: CGRect)? in
             guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, info[kCGWindowLayer as String] as? Int == 0,
                   let dict = info[kCGWindowBounds as String] as? NSDictionary,

@@ -250,6 +250,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        // --test-snap <app name> snaps that app's two front windows to the halves of the screen, showing each step.
+        if let i = args.firstIndex(of: "--test-snap"), args.indices.contains(i + 1) {
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                await window.testSnap(app: args[i + 1])
+            }
+        }
         // --test-skip plays made-up songs through Now Playing and skips them; the real player isn't touched.
         if args.contains("--test-skip") { Task { [weak self] in await self?.testSkip() } }
         if CommandLine.arguments.contains("--test-activity") {

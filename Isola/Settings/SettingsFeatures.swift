@@ -117,6 +117,24 @@ private struct IslandOptions: View {
             } footer: {
                 Text("Works with Safari. Other browsers aren't tested.")
             }
+        case .windowSnap:
+            Section {
+                // Looks again every 2 s: the permission is given in System Settings.
+                TimelineView(.periodic(from: .now, by: 2)) { _ in
+                    LabeledContent("Accessibility") {
+                        if Permissions.accessibility {
+                            Text("Allowed")
+                        } else {
+                            Button("Allow…") {
+                                Permissions.requestAccessibility()
+                                Permissions.openPrivacyPane("Privacy_Accessibility")
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text("Isola needs Accessibility to move other apps' windows. After a snap, click another window in the island to fill the next empty spot, or move away to leave it.")
+            }
         default:
             EmptyView()
         }

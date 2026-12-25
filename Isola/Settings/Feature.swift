@@ -2,7 +2,7 @@ import Foundation
 
 enum Feature: String, CaseIterable, Identifiable, Codable {
     case media, systemHUD, shelf, notifications, calendar, reminders, menuBarStats, clipboard, keepAwake, cameraMirror,
-         liveInfo, ai, devActivities, notchShare, smartContext, focusCoach, translate, macCare, downloads, appVolume
+         liveInfo, ai, devActivities, notchShare, smartContext, focusCoach, translate, macCare, downloads, appVolume, windowSnap
 
     var id: String { rawValue }
 
@@ -28,6 +28,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .macCare: "Mac Care"
         case .downloads: "Downloads"
         case .appVolume: "App Volume"
+        case .windowSnap: "Window Snapping"
         }
     }
 
@@ -53,6 +54,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .macCare: "wand.and.sparkles"
         case .downloads: "arrow.down.circle.fill"
         case .appVolume: "slider.vertical.3"
+        case .windowSnap: "rectangle.split.2x1.fill"
         }
     }
 
@@ -78,6 +80,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .macCare: "Keyboard cleaning mode, app uninstaller and cleanup."
         case .downloads: "Safari downloads in the island; finished files land on the Shelf."
         case .appVolume: "A volume slider and mute button for each app playing sound."
+        case .windowSnap: "Drag a window into the notch and pick where it goes on the screen."
         }
     }
 

@@ -169,7 +169,7 @@ struct PermissionsPage: View {
             Form {
                 Section {
                     PermissionRow(title: "Accessibility", symbol: "accessibility", color: .blue,
-                                  purpose: "HUD overlay, Caps Lock, notifications, the text hotkeys and the keyboard lock in cleaning mode.",
+                                  purpose: "HUD overlay, Caps Lock, notifications, window snapping, the text hotkeys and the keyboard lock in cleaning mode.",
                                   granted: Permissions.accessibility) {
                         Permissions.requestAccessibility()
                         Permissions.openPrivacyPane("Privacy_Accessibility")

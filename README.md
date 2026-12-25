@@ -120,7 +120,7 @@ Isola asks for each permission only when the feature that needs it is on. Grant 
 - **Calendar** / **Reminders**: full access to show upcoming events and to list, complete and add reminders.
 - **Location**: shows the weather where you are (on by default in Settings → Menu Bar; asked when you open the Weather tab). Pick a city instead to do without it.
 - **Camera**: only while the Camera Mirror widget is visible.
-- **Accessibility** also powers the experimental Notifications feature, which reads notification banners from the Notification Center UI.
+- **Accessibility** also powers the experimental Notifications feature, which reads notification banners from the Notification Center UI, and Window Snapping, which moves and resizes other apps' windows.
 - **System Audio Recording**: only with "Real audio visualizer" or App Volume on. Taps system audio to drive the visualizer with real levels, and taps single apps to change their volume. Without it, the bars are animated and App Volume can't change anything.
 - **Automation (Finder)**: only when Mac Care removes something Isola may not move itself, such as an app from the App Store or an installer. Finder then asks for your admin password; Isola never sees it.
 
@@ -135,6 +135,10 @@ Off by default (Settings → General). With two fingers on the island: down open
 ## Downloads
 
 Off by default (Settings → Island). Running Safari downloads show as a progress bar in the island, and the finished file goes on the Shelf unless you turn that off. The Shelf only keeps a reference: removing it there never touches the file. Isola follows the progress macOS publishes and doesn't read your Downloads folder; macOS may still ask for access to it. Other browsers aren't tested.
+
+## Window snapping
+
+Off by default (Settings → Island). Drag a window into the notch and the island shows five layouts: halves, two thirds and a third, thirds, quarters and full. Let go on a spot and the window fills that part of the screen; drag away to cancel. If there is room left, the island then lists your other open windows: click one to fill the next empty spot, or move away. A window that can't get small enough goes to the spot at its smallest size. Windows snap on the screen the island is on. Needs Accessibility.
 
 ## Productivity widgets (Phase 2)
 

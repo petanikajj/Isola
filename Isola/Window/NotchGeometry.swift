@@ -34,6 +34,13 @@ struct NotchGeometry: Equatable {
                              isPretend: true)
     }
 
+    /// Where a dragged window opens the layouts: the notch strip only. Below it are the title bars of windows at the
+    /// top of the screen, which are dragged past here all the time.
+    var snapTrigger: CGRect {
+        CGRect(x: notchRect.minX - 20, y: notchRect.minY, width: notchRect.width + 40,
+               height: notchRect.height + 1)   // the top row of pixels counts too
+    }
+
     /// Rect of `size`, centered on the notch, top edge flush with the screen top.
     func islandRect(size: CGSize) -> CGRect {
         CGRect(x: notchRect.midX - size.width / 2, y: screenFrame.maxY - size.height,
