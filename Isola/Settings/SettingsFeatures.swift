@@ -132,8 +132,17 @@ private struct IslandOptions: View {
                         }
                     }
                 }
+                TimelineView(.periodic(from: .now, by: 2)) { _ in
+                    LabeledContent("Mission Control at the top edge") {
+                        if Permissions.missionControlOnDrag {
+                            Button("Turn Off…") { Permissions.openMissionControlSettings() }
+                        } else {
+                            Text("Off")
+                        }
+                    }
+                }
             } footer: {
-                Text("Isola needs Accessibility to move other apps' windows. After a snap, click another window in the island to fill the next empty spot, or move away to leave it.")
+                Text("If a hard push into the notch opens Mission Control, turn off “Drag windows to top of screen to enter Mission Control” in System Settings.\n\nIsola needs Accessibility to move other apps' windows. After a snap, click another window in the island to fill the next empty spot, or move away to leave it.")
             }
         default:
             EmptyView()

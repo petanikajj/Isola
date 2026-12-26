@@ -68,6 +68,17 @@ enum Permissions {
     /// Creating a central is what shows macOS's Bluetooth prompt.
     static func requestBluetooth() { bluetooth = CBCentralManager(delegate: nil, queue: nil) }
 
+    /// macOS opens Mission Control when a dragged window is pushed hard into the top edge, over Window Snapping's
+    /// layouts. On unless turned off in System Settings.
+    static var missionControlOnDrag: Bool {
+        UserDefaults(suiteName: "com.apple.dock")?.object(forKey: "enterMissionControlByTopWindowDrag") as? Bool ?? true
+    }
+
+    static func openMissionControlSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension?MissionControl") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     static func openPrivacyPane(_ anchor: String) {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") else { return }
         NSWorkspace.shared.open(url)

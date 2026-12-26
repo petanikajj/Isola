@@ -34,6 +34,8 @@ empty spot, as Windows does, means a second overlay and a trip across the screen
 - **Moving:** the window is matched by window id. Size, position, size, then read back; a window that won't shrink is
   shifted to stay on screen, one that can't resize is only moved.
 - **A missed mouse-up** cancels.
+- **Mission Control:** a hard push into the top edge opens it (macOS, on by default). Isola's settings show whether it
+  is on and open the page with the switch; Isola doesn't change it itself.
 
 ## Checks
 - Tests: layouts cover the screen, hit testing per style, coordinates with a second screen, move vs resize, phases.

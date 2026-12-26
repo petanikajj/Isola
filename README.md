@@ -138,7 +138,7 @@ Off by default (Settings → Island). Running Safari downloads show as a progres
 
 ## Window snapping
 
-Off by default (Settings → Island). Drag a window into the notch and the island shows five layouts: halves, two thirds and a third, thirds, quarters and full. Let go on a spot and the window fills that part of the screen; drag away to cancel. If there is room left, the island then lists your other open windows: click one to fill the next empty spot, or move away. A window that can't get small enough goes to the spot at its smallest size. Windows snap on the screen the island is on. Needs Accessibility.
+Off by default (Settings → Island). Drag a window into the notch and the island shows five layouts: halves, two thirds and a third, thirds, quarters and full. Let go on a spot and the window fills that part of the screen; drag away to cancel. If there is room left, the island then lists your other open windows: click one to fill the next empty spot, or move away. A window that can't get small enough goes to the spot at its smallest size. Windows snap on the screen the island is on. Needs Accessibility. If a hard push into the notch opens Mission Control, turn off "Drag windows to top of screen to enter Mission Control" in System Settings → Desktop & Dock.
 
 ## Productivity widgets (Phase 2)
 
