@@ -2,7 +2,7 @@ import Foundation
 
 enum Feature: String, CaseIterable, Identifiable, Codable {
     case media, systemHUD, shelf, notifications, calendar, reminders, menuBarStats, clipboard, keepAwake, cameraMirror,
-         liveInfo, ai, devActivities, notchShare, smartContext, focusCoach, translate, macCare, downloads, appVolume, windowSnap
+         liveInfo, ai, devActivities, notchShare, focusCoach, translate, macCare, downloads, appVolume, windowSnap
 
     var id: String { rawValue }
 
@@ -22,7 +22,6 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .ai: "On-device AI"
         case .devActivities: "Developer Activities"
         case .notchShare: "Notch-to-Notch Sharing"
-        case .smartContext: "Smart Context"
         case .focusCoach: "Focus Coach"
         case .translate: "Translate & Define"
         case .macCare: "Mac Care"
@@ -48,7 +47,6 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .ai: "sparkles"
         case .devActivities: "hammer.fill"
         case .notchShare: "dot.radiowaves.left.and.right"
-        case .smartContext: "wand.and.stars"
         case .focusCoach: "timer"
         case .translate: "character.book.closed.fill"
         case .macCare: "wand.and.sparkles"
@@ -74,7 +72,6 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .ai: "Select text and press ⌃⌥A to ask Apple's on-device model about it."
         case .devActivities: "Claude Code, terminal commands, GitHub CI, servers."
         case .notchShare: "Send files to your other Macs on the same network."
-        case .smartContext: "Puts Now Playing or the Shelf first, depending on what you're doing."
         case .focusCoach: "Focus sessions with break reminders and gentle nudges."
         case .translate: "Select text and press ⌃⌥D to translate or define it."
         case .macCare: "Keyboard cleaning mode, app uninstaller and cleanup."

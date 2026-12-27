@@ -16,10 +16,6 @@ struct IslandPage: View {
                 }
             } header: {
                 Text("In the island")
-            } footer: {
-                if preferences.isEnabled(.smartContext) {
-                    Text("Smart Context is on, so it can swap them for a moment: music first while it plays, the Shelf first in a browser.")
-                }
             }
             Section("Activities") {
                 ForEach(SettingsPage.activities) { FeatureRow(feature: $0, preferences: preferences) { optionsFor = $0 } }

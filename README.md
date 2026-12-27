@@ -175,7 +175,6 @@ All opt-in and off by default; nothing listens, polls or asks for permissions un
 - **On-device AI** (macOS 26+): ask a question or summarize text with Apple's on-device model. Select text and press **⌃⌥A**.
 - **Translate & Define**: select text and press **⌃⌥D**. Translation (Apple Translation) and dictionary lookups run on-device. Choose the target language in Settings. Needs Accessibility to read the selection.
 - **Focus Coach**: focus and break sessions with a progress ring, a "Focus done" / "Break over" alert, and a nudge after a minute in a distracting app you listed. Today's focus time is shown.
-- **Smart Context**: when the island opens, puts Now Playing first while something plays (not during a call or meeting) and the Shelf first in a browser.
 - **Notch-to-Notch sharing**: send files from the Shelf to your other Macs. Macs find each other over Bonjour and connect with TLS using a pre-shared key: generate a key on one Mac, paste it into "Use Key" on the others. Received files land in the shelf. macOS asks for Local Network access.
 - **Developer activities**: Claude Code (working / needs you / finished), long terminal commands (over 10 s), GitHub Actions results for repos you list (via the `gh` CLI you are signed in to), and local listening ports. Clicking a Claude alert, or a Claude session in the menu bar panel, brings forward the app Claude runs in, if it is still open.
 
@@ -208,7 +207,7 @@ The hook script (`isola-hook`, bundled in `Isola.app/Contents/Resources`) talks 
 1. Core island (done): Now Playing with artwork, output switcher and visualizer; system HUDs for volume, brightness, keyboard backlight, Caps Lock, battery, Bluetooth, Focus and the mic/camera indicator; file shelf; themes; fullscreen rules; widget layout
 2. Productivity (done): calendar, reminders, clipboard, keep-awake, camera mirror, notifications
 3. Menu bar (done): system stats, weather, sports and stocks
-4. Unique opt-in features (done): smart context, focus coach, translate, haptics, notch-to-notch sharing, on-device AI, developer activities
+4. Unique opt-in features (done): focus coach, translate, haptics, notch-to-notch sharing, on-device AI, developer activities
 5. Distribution and iPhone research (done): see [docs/Phase5-research.md](docs/Phase5-research.md). Isola ships free, with public source and donations. iPhone call alerts may come later via the system's call banner; iPhone battery isn't reachable.
 
 ## Credits

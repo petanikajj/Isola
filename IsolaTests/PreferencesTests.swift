@@ -142,7 +142,7 @@ final class PreferencesPhase4Tests {
         #expect(p.focusDistractions.isEmpty)
         #expect(p.devRepos.isEmpty)
         #expect(!p.translateTarget.isEmpty)
-        for feature in [Feature.ai, .devActivities, .notchShare, .smartContext, .focusCoach, .translate] {
+        for feature in [Feature.ai, .devActivities, .notchShare, .focusCoach, .translate] {
             #expect(!p.enabledFeatures.contains(feature))
         }
     }

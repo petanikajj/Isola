@@ -8,9 +8,6 @@ struct IslandView: View {
     let onOpenSettings: () -> Void
     @Environment(MediaService.self) private var media
     @Environment(ShelfStore.self) private var shelf
-    @Environment(CalendarService.self) private var calendar
-    /// Smart Context order, refreshed each time the island expands (not per frame).
-    @State private var smartContext = ContextSnapshot.none
 
     /// What the drawn island currently looks like. Width and height are driven by separate springs
     /// so the island stretches like the iPhone's Dynamic Island.
@@ -188,9 +185,6 @@ struct IslandView: View {
         .onChange(of: preferences.hoverEffect) { retarget() }
         .onChange(of: model.state) { old, new in
             if new == .expanded {
-                if preferences.isEnabled(.smartContext) {
-                    smartContext = SmartContext.snapshot(media: media, calendar: calendar)
-                }
                 Haptics.play(.open, preferences)
             } else if old == .expanded {
                 Haptics.play(.close, preferences)
@@ -328,10 +322,7 @@ struct IslandView: View {
 
     // MARK: Expanded
 
-    private var widgets: [Feature] {
-        return preferences.isEnabled(.smartContext) ? SmartContext.order(preferences.islandWidgets, for: smartContext)
-                                                    : preferences.islandWidgets
-    }
+    private var widgets: [Feature] { preferences.islandWidgets }
 
     private var expandedContent: some View {
         let floating = model.style == .floating
@@ -434,7 +425,7 @@ struct IslandView: View {
     /// Only strings that are Feature raw values count, so stray text drops are ignored.
     private func move(_ items: [String], to target: Feature) -> Bool {
         guard let dragged = items.compactMap(Feature.init(rawValue:)).first, dragged != target else { return false }
-        // Reorder the displayed list (possibly smart-ordered), then map back into widgetOrder's slots.
+        // Reorder the displayed list, then map back into widgetOrder's slots.
         var shown = widgets
         guard let from = shown.firstIndex(of: dragged), let to = shown.firstIndex(of: target) else { return false }
         // The dragged card takes the target's place, so dragging right works as well as dragging left.
@@ -442,8 +433,6 @@ struct IslandView: View {
         var next = shown.makeIterator()
         let slots = Set(shown)
         preferences.widgetOrder = preferences.widgetOrder.map { slots.contains($0) ? (next.next() ?? $0) : $0 }
-        // The user's drag wins for the rest of this expansion; smart order re-applies on the next one.
-        smartContext = .none
         return true
     }
 

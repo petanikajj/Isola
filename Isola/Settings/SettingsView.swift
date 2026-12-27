@@ -11,7 +11,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     static let clusters: [[SettingsPage]] = [[.general, .appearance], [.island, .widgets, .menubar], [.permissions, .about]]
 
     static let inIsland: [Feature] = [.media, .shelf, .notchShare]
-    static let activities: [Feature] = [.systemHUD, .notifications, .smartContext, .downloads, .windowSnap]
+    static let activities: [Feature] = [.systemHUD, .notifications, .downloads, .windowSnap]
 
     var title: String {
         switch self {
@@ -155,7 +155,7 @@ extension Feature {
         case .downloads, .windowSnap: .blue
         case .systemHUD, .devActivities: .gray
         case .notifications, .calendar: .red
-        case .smartContext, .ai: .purple
+        case .ai: .purple
         case .reminders: .orange
         case .clipboard: .brown
         case .keepAwake: .mint
