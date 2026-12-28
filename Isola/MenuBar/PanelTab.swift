@@ -45,6 +45,16 @@ extension Preferences {
     /// The open island's widgets, left to right, as chosen under Settings → Island → Layout.
     var islandWidgets: [Feature] { (shelfOnLeft ? [.shelf, .media] : [.media, .shelf]).filter(isEnabled) }
 
+    /// A card dropped on the island's other card swaps the two, which is the Layout setting.
+    /// Only strings that are an island card's raw value count, so stray text drops are ignored.
+    func dropIslandCard(_ items: [String], onto target: Feature) -> Bool {
+        let shown = islandWidgets
+        guard let dragged = items.compactMap(Feature.init(rawValue:)).first, dragged != target,
+              shown.contains(dragged), shown.contains(target) else { return false }
+        shelfOnLeft.toggle()
+        return true
+    }
+
     /// Enabled widgets that open from the menu bar panel, in panel order.
     var panelWidgets: [Feature] { visibleWidgets.filter { !$0.livesInIsland } }
 

@@ -58,6 +58,20 @@ final class SettingsTests {
         #expect(p.islandWidgets == [.shelf])
     }
 
+    @Test func anIslandCardDroppedOnTheOtherSwapsThemForGood() {
+        let d = box.make()
+        let p = Preferences(defaults: d)
+        p.enabledFeatures = [.media, .shelf, .calendar]
+        #expect(p.dropIslandCard(["media"], onto: .shelf))
+        #expect(p.islandWidgets == [.shelf, .media])
+        #expect(Preferences(defaults: d).islandWidgets == [.shelf, .media])   // still so after a relaunch
+        #expect(p.dropIslandCard(["media"], onto: .shelf))
+        #expect(p.islandWidgets == [.media, .shelf])
+        // On itself, stray text, a widget that isn't in the island: nothing moves.
+        for stray in [["shelf"], ["hello"], ["calendar"], []] { #expect(!p.dropIslandCard(stray, onto: .shelf)) }
+        #expect(p.islandWidgets == [.media, .shelf])
+    }
+
     @Test func aTabDroppedOnAnotherTakesItsPlace() {
         func fresh() -> Preferences {
             let p = Preferences(defaults: box.make())

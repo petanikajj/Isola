@@ -387,7 +387,7 @@ struct IslandView: View {
                             card(feature)
                                 .id(feature)
                                 .draggable(feature.rawValue)
-                                .dropDestination(for: String.self) { items, _ in move(items, to: feature) }
+                                .dropDestination(for: String.self) { items, _ in preferences.dropIslandCard(items, onto: feature) }
                         }
                     }
                     .frame(minWidth: IslandModel.contentWidth)   // a lone card sits centred
@@ -420,20 +420,6 @@ struct IslandView: View {
                 Label("Drop to add to Shelf", systemImage: "tray.and.arrow.down")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.white)
             }
-    }
-
-    /// Only strings that are Feature raw values count, so stray text drops are ignored.
-    private func move(_ items: [String], to target: Feature) -> Bool {
-        guard let dragged = items.compactMap(Feature.init(rawValue:)).first, dragged != target else { return false }
-        // Reorder the displayed list, then map back into widgetOrder's slots.
-        var shown = widgets
-        guard let from = shown.firstIndex(of: dragged), let to = shown.firstIndex(of: target) else { return false }
-        // The dragged card takes the target's place, so dragging right works as well as dragging left.
-        shown.insert(shown.remove(at: from), at: to)
-        var next = shown.makeIterator()
-        let slots = Set(shown)
-        preferences.widgetOrder = preferences.widgetOrder.map { slots.contains($0) ? (next.next() ?? $0) : $0 }
-        return true
     }
 
     private func banner(_ activity: IslandActivity) -> some View {
