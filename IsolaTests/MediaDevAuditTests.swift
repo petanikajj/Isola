@@ -327,6 +327,32 @@ import Testing
             == "isola://claude?state=working&project=b&token=T")
     }
 
+    /// Payloads as each tool's documentation shows them.
+    @Test func hookReportsOtherAssistants() throws {
+        let codex = #"{"session_id":"x","turn_id":"t","transcript_path":null,"cwd":"/Users/me/app","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"ls"}}"#
+        #expect(try hook(["codex", "waiting"], stdin: codex) == "isola://codex?state=waiting&project=app&session=x&token=T")
+        #expect(try hook(["codex", "ended"], stdin: codex).contains("state=ended"))
+        let gemini = #"{"session_id":"x","cwd":"/Users/me/app","hook_event_name":"Notification","notification_type":"ToolPermission","message":"m"}"#
+        #expect(try hook(["gemini", "waiting"], stdin: gemini) == "isola://gemini?state=waiting&project=app&session=x&token=T")
+        let copilot = #"{"sessionId":"x","timestamp":1,"cwd":"/Users/me/app","hook_event_name":"Notification","message":"m","notification_type":"permission_prompt"}"#
+        #expect(try hook(["copilot", "waiting"], stdin: copilot) == "isola://copilot?state=waiting&project=app&session=x&token=T")
+        #expect(try hook(["other", "done"], stdin: copilot).isEmpty)
+        // Cursor runs Claude Code's hooks too; a tool result that only mentions the field is still Claude's.
+        #expect(try hook(["claude", "done"], stdin: #"{"conversation_id":"c","cursor_version":"1.7.2","cwd":"/a/b"}"#).isEmpty)
+        #expect(try hook(["claude", "working"], stdin: #"{"cwd":"/a/b","tool_response":"{\"cursor_version\": \"1\"}"}"#).contains("project=b"))
+    }
+
+    @Test func assistantsDoNotMixUp() {
+        let model = IslandModel()
+        let dev = DevActivities(model: model, preferences: prefs())
+        dev.apply(.claude(state: .waiting, project: "a", agent: .codex))
+        dev.apply(.claude(state: .done, project: "a"))
+        #expect(Set(dev.claude.map(\.agent)) == [.codex, .claude])
+        #expect(Set(model.activities.map(\.id)) == ["dev.codex", "dev.claude"])
+        dev.apply(.claude(state: .ended, project: "a", agent: .codex))   // interrupted while it asked
+        #expect(dev.claude.map(\.agent) == [.claude])
+    }
+
     @Test func hookReportsCommands() throws {
         // New snippet: the command on stdin.
         #expect(try hook(["command", "0", "12"], stdin: "A=1 npm run build --token abc\n") == "isola://command?exit=0&seconds=12&cmd=npm%20run&token=T")

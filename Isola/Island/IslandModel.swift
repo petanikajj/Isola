@@ -3,7 +3,7 @@ import Observation
 
 nonisolated enum IslandState: Equatable { case compact, peek, expanded }
 
-enum ActivityTint: Equatable { case white, orange, green, red, yellow, accent }
+enum ActivityTint: Equatable { case white, orange, green, red, yellow, mint, blue, purple, accent }
 
 struct IslandActivity: Identifiable, Equatable {
     let id: String                 // stable key; posting the same id replaces the old one

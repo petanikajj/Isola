@@ -1,9 +1,10 @@
 import Foundation
 import JavaScriptCore
 
-/// Adds and removes Isola's hooks in Claude Code's settings file, leaving everything else as it was.
+/// Adds and removes Isola's hooks in the settings file of Claude Code, Codex or Gemini CLI, leaving everything else as
+/// it was. Copilot CLI reads every file in a folder, so there Isola has a file of its own.
 nonisolated enum ClaudeHooks {
-    enum Status: Equatable { case noClaude, off, on, outdated, unreadable }
+    enum Status: Equatable { case notSetUp, off, on, outdated, unreadable }
 
     enum Problem: LocalizedError, Equatable {
         case unreadable, notSaved
@@ -16,12 +17,42 @@ nonisolated enum ClaudeHooks {
         }
     }
 
-    static var settingsURL: URL { FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude/settings.json") }
+    static func url(for agent: CodingAgent) -> URL {
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: agent.hooksPath)
+    }
+
+    // MARK: A file of Isola's own (Copilot: ~/.copilot/hooks/isola.json)
+
+    static func ownFileStatus(of url: URL, snippet: String) -> Status {
+        guard isFolder(url.deletingLastPathComponent().deletingLastPathComponent()) else { return .notSetUp }
+        do {
+            guard let data = try contents(of: url) else { return .off }
+            return data == Data(snippet.utf8) ? .on : .outdated
+        } catch {
+            return .unreadable
+        }
+    }
+
+    static func writeOwnFile(_ url: URL, snippet: String) throws {
+        guard isFolder(url.deletingLastPathComponent().deletingLastPathComponent()),
+              (try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)) != nil
+        else { throw Problem.notSaved }
+        try save(Data(snippet.utf8), to: url, permissions: 0o600)
+    }
+
+    static func removeOwnFile(_ url: URL) throws {
+        guard unlink(url.path) == 0 || errno == ENOENT else { throw Problem.notSaved }
+    }
+
+    private static func isFolder(_ url: URL) -> Bool {
+        var folder: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &folder) && folder.boolValue
+    }
+
+    // MARK: A settings file shared with the user
 
     static func status(of url: URL, snippet: String) -> Status {
-        var isFolder: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path, isDirectory: &isFolder),
-              isFolder.boolValue else { return .noClaude }
+        guard isFolder(url.deletingLastPathComponent()) else { return .notSetUp }
         do {
             guard let data = try contents(of: url.resolvingSymlinksInPath()) else { return .off }
             guard let text = String(data: data, encoding: .utf8), let result = run(text, snippet: snippet)
@@ -48,7 +79,7 @@ nonisolated enum ClaudeHooks {
         const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
         // The whole command: one that someone added their own steps to isn't ours to delete.
         const ours = h => h && typeof h.command === 'string'
-            && /^\/bin\/zsh\s.*isola-hook['"]?\s+claude\s+\w+\s*$/.test(h.command);
+            && /^\/bin\/zsh\s.*isola-hook['"]?\s+(claude|codex|gemini|copilot)\s+\w+\s*$/.test(h.command);
         const d = text.trim() ? JSON.parse(text) : {};
         const plain = JSON.stringify(d);
         if (!object(d) || ('hooks' in d && !object(d.hooks))) return null;

@@ -300,7 +300,9 @@ private struct WidgetOptions: View {
             }
         case .devActivities:
             Section {
-                ClaudeHooksRow(snippet: DevActivities.claudeHooksSnippet(scriptPath: dev.hookScriptPath))
+                ForEach(CodingAgent.allCases, id: \.self) { agent in
+                    AgentHooksRow(agent: agent, snippet: DevActivities.hooksSnippet(agent, scriptPath: dev.hookScriptPath))
+                }
                 LabeledContent {
                     Button("Copy") { copy(DevActivities.zshSnippet(scriptPath: dev.hookScriptPath)) }
                 } label: {
@@ -310,7 +312,7 @@ private struct WidgetOptions: View {
             } header: {
                 Text("Hooks")
             } footer: {
-                Text("Turn On changes ~/.claude/settings.json and keeps the old version beside it as settings.json.before-isola. If your settings are somewhere else, use Copy.")
+                Text("Turn On changes ~/.claude/settings.json, ~/.codex/hooks.json or ~/.gemini/settings.json and keeps the old version beside it, ending in .before-isola. For Copilot it adds a file of its own, ~/.copilot/hooks/isola.json. If your settings are somewhere else, use Copy.")
             }
             Section {
                 StringListEditor(placeholder: "owner/repo", items: $preferences.devRepos,
@@ -336,7 +338,8 @@ private struct WidgetOptions: View {
     }
 }
 
-private struct ClaudeHooksRow: View {
+private struct AgentHooksRow: View {
+    let agent: CodingAgent
     let snippet: String
     @State private var status: ClaudeHooks.Status = .off
     @State private var problem: String?
@@ -349,14 +352,17 @@ private struct ClaudeHooksRow: View {
                     NSPasteboard.general.setString(snippet, forType: .string)
                 }
                 switch status {
-                case .off, .noClaude: Button("Turn On") { turn(on: true) }.disabled(status == .noClaude)
+                case .off, .notSetUp: Button("Turn On") { turn(on: true) }.disabled(status == .notSetUp)
                 case .on: Button("Turn Off") { turn(on: false) }
                 case .outdated: Button("Update") { turn(on: true) }
                 case .unreadable: EmptyView()
                 }
             }
         } label: {
-            Text("Claude Code")
+            HStack(spacing: 6) {
+                Text(agent.product)
+                if agent.isBeta { Badge(text: "Beta", color: .orange) }
+            }
             Text(explanation)
             if let problem, status != .unreadable { Text(problem).foregroundStyle(.red) }   // the explanation says it already
         }
@@ -369,22 +375,29 @@ private struct ClaudeHooksRow: View {
 
     private var explanation: String {
         switch status {
-        case .off: "Shows when Claude needs you or has finished."
-        case .on: "On. Shows when Claude needs you or has finished."
+        case .off: "Shows when \(agent.name) needs you or has finished."
+        // Codex skips a new or changed hook until it's approved, and Isola can't see whether it was.
+        case .on where agent == .codex: "On, once you approve the hooks: type /hooks in Codex."
+        case .on: "On. Shows when \(agent.name) needs you or has finished."
         case .outdated: "The setup is out of date."
-        case .noClaude: "Claude Code isn't set up on this Mac."
+        case .notSetUp: "\(agent.product) isn't set up on this Mac."
         case .unreadable: ClaudeHooks.Problem.unreadable.localizedDescription
         }
     }
 
-    private func refresh() { status = ClaudeHooks.status(of: ClaudeHooks.settingsURL, snippet: snippet) }
+    private var url: URL { ClaudeHooks.url(for: agent) }
+
+    private func refresh() {
+        status = agent == .copilot ? ClaudeHooks.ownFileStatus(of: url, snippet: snippet) : ClaudeHooks.status(of: url, snippet: snippet)
+    }
 
     private func turn(on: Bool) {
         do {
-            if on {
-                try ClaudeHooks.turnOn(ClaudeHooks.settingsURL, snippet: snippet)
-            } else {
-                try ClaudeHooks.turnOff(ClaudeHooks.settingsURL)
+            switch (agent, on) {
+            case (.copilot, true): try ClaudeHooks.writeOwnFile(url, snippet: snippet)
+            case (.copilot, false): try ClaudeHooks.removeOwnFile(url)
+            case (_, true): try ClaudeHooks.turnOn(url, snippet: snippet)
+            case (_, false): try ClaudeHooks.turnOff(url)
             }
             problem = nil
         } catch {

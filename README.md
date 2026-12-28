@@ -176,17 +176,21 @@ All opt-in and off by default; nothing listens, polls or asks for permissions un
 - **Translate & Define**: select text and press **⌃⌥D**. Translation (Apple Translation) and dictionary lookups run on-device. Choose the target language in Settings. Needs Accessibility to read the selection.
 - **Focus Coach**: focus and break sessions with a progress ring, a "Focus done" / "Break over" alert, and a nudge after a minute in a distracting app you listed. Today's focus time is shown.
 - **Notch-to-Notch sharing**: send files from the Shelf to your other Macs. Macs find each other over Bonjour and connect with TLS using a pre-shared key: generate a key on one Mac, paste it into "Use Key" on the others. Received files land in the shelf. macOS asks for Local Network access.
-- **Developer activities**: Claude Code (working / needs you / finished), long terminal commands (over 10 s), GitHub Actions results for repos you list (via the `gh` CLI you are signed in to), and local listening ports. Clicking a Claude alert, or a Claude session in the menu bar panel, brings forward the app Claude runs in, if it is still open.
+- **Developer activities**: Claude Code, Codex, Gemini CLI and Copilot CLI (working / needs you / finished), long terminal commands (over 10 s), GitHub Actions results for repos you list (via the `gh` CLI you are signed in to), and local listening ports. Clicking one of their alerts, or a session in the menu bar panel, brings forward the app it runs in, if it is still open.
 
 ### Developer setup
 
 Open Settings → Widgets, click ⓘ next to Developer Activities:
 
 1. **Claude Code hooks**: click **Turn On** next to Claude Code. This changes only Isola's part of `~/.claude/settings.json` and keeps the old version beside it as `settings.json.before-isola`. Running Claude Code sessions normally pick the change up without a restart. If you keep your Claude settings somewhere else (`CLAUDE_CONFIG_DIR`), click **Copy** and merge the snippet into the `hooks` section by hand.
-2. **Terminal (zsh)**: click **Copy** and add the snippet to `~/.zshrc`.
-3. **GitHub repositories**: add `owner/repo` names and run `gh auth login` once.
+2. **Codex, Gemini CLI and Copilot CLI hooks** (beta: built from their docs, not yet tried with the real tools): the same **Turn On**, next to each one.
+   - Codex: changes `~/.codex/hooks.json`. Codex skips new hooks until you approve them: type `/hooks` in Codex, or open Settings → Hooks in its app. It asks again when they change.
+   - Gemini CLI: changes `~/.gemini/settings.json`.
+   - Copilot CLI: adds a file of Isola's own, `~/.copilot/hooks/isola.json`, and Turn Off deletes it.
+3. **Terminal (zsh)**: click **Copy** and add the snippet to `~/.zshrc`.
+4. **GitHub repositories**: add `owner/repo` names and run `gh auth login` once.
 
-After an update, copy the terminal snippet again and replace the old one: an older copy keeps working, but shows more than it needs to. For Claude Code, click **Update** if Settings shows it.
+After an update, copy the terminal snippet again and replace the old one: an older copy keeps working, but shows more than it needs to. For the assistants, click **Update** if Settings shows it.
 
 The hook script (`isola-hook`, bundled in `Isola.app/Contents/Resources`) talks to the app through `isola://` URLs.
 

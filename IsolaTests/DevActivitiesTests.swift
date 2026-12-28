@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Testing
 @testable import Isola
 
@@ -30,7 +31,7 @@ struct DevActivitiesTests {
 
     @Test func capsLongStrings() {
         let long = String(repeating: "a", count: 500)
-        guard case let .claude(_, project, _, _)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
+        guard case let .claude(_, project, _, _, _)? = DevActivities.parse(URL(string: "isola://claude?state=done&project=\(long)")!) else {
             Issue.record("not parsed"); return
         }
         #expect(project.count == 200)
@@ -128,6 +129,26 @@ struct DevActivitiesTests {
         #expect((try? JSONSerialization.jsonObject(with: Data(json.utf8))) != nil)
         let zsh = DevActivities.zshSnippet(scriptPath: path)
         #expect(zsh.contains(path) && zsh.contains("add-zsh-hook preexec") && zsh.contains("add-zsh-hook precmd"))
+    }
+
+    @Test func otherAssistants() throws {
+        for agent in CodingAgent.allCases {
+            #expect(DevActivities.parse(URL(string: "isola://\(agent.rawValue)?state=done")!)
+                == .claude(state: .done, project: agent.product, agent: agent))
+            #expect(NSImage(systemSymbolName: agent.symbol, accessibilityDescription: nil) != nil)
+        }
+        func events(_ agent: CodingAgent) throws -> (root: [String: Any], hooks: [String: [[String: Any]]]) {
+            let json = DevActivities.hooksSnippet(agent, scriptPath: "/x/isola-hook")
+            let root = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            return (root, try #require(root["hooks"] as? [String: [[String: Any]]]))
+        }
+        #expect(Set(try events(.codex).hooks.keys) == ["UserPromptSubmit", "PostToolUse", "PermissionRequest", "Stop", "Interrupt", "SessionEnd"])
+        #expect(Set(try events(.gemini).hooks.keys) == ["BeforeAgent", "AfterTool", "Notification", "AfterAgent", "SessionEnd"])
+        let copilot = try events(.copilot)
+        #expect(copilot.root["version"] as? Int == 1)
+        #expect(copilot.hooks["agentStop"]?.first?["command"] as? String == "/bin/zsh '/x/isola-hook' copilot done")
+        #expect(copilot.hooks["notification"]?.first?["matcher"] as? String == "permission_prompt|elicitation_dialog")
+        #expect(DevActivities.hooksSnippet(.claude, scriptPath: "/x") == DevActivities.claudeHooksSnippet(scriptPath: "/x"))
     }
 
     @Test func durations() {

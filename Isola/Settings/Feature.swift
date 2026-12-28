@@ -70,7 +70,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .menuBarStats: "Usage in the panel, menu bar items, and CPU, memory, disk and heat alerts."
         case .liveInfo: "The panel's Weather tab, menu bar items, and rain, score and price alerts."
         case .ai: "Select text and press ⌃⌥A to ask Apple's on-device model about it."
-        case .devActivities: "Claude Code, terminal commands, GitHub CI, servers."
+        case .devActivities: "Claude Code, Codex, Gemini, Copilot, terminal commands, GitHub CI, servers."
         case .notchShare: "Send files to your other Macs on the same network."
         case .focusCoach: "Focus sessions with break reminders and gentle nudges."
         case .translate: "Select text and press ⌃⌥D to translate or define it."

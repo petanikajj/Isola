@@ -2,6 +2,53 @@ import AppKit
 import Darwin
 import Observation
 
+/// A coding assistant whose hooks report to Isola. The raw value is the hook script's argument and the URL's host.
+nonisolated enum CodingAgent: String, CaseIterable {
+    case claude, codex, gemini, copilot
+
+    var name: String {
+        switch self {
+        case .claude: "Claude"
+        case .codex: "Codex"
+        case .gemini: "Gemini"
+        case .copilot: "Copilot"
+        }
+    }
+
+    var product: String {
+        switch self {
+        case .claude: "Claude Code"
+        case .codex: "Codex"
+        case .gemini: "Gemini CLI"
+        case .copilot: "Copilot CLI"
+        }
+    }
+
+    /// Built from their docs, not yet tried with the real tools.
+    var isBeta: Bool { self != .claude }
+
+    /// Plain symbols, not the companies' logos.
+    var symbol: String {
+        switch self {
+        case .claude: "sparkle"
+        case .codex: "curlybraces"
+        case .gemini: "diamond.fill"
+        case .copilot: "airplane"
+        }
+    }
+
+    /// Where its hooks go, from the home folder.
+    var hooksPath: String {
+        switch self {
+        case .claude: ".claude/settings.json"
+        case .codex: ".codex/hooks.json"
+        case .gemini: ".gemini/settings.json"
+        case .copilot: ".copilot/hooks/isola.json"
+        }
+    }
+}
+
+/// A Claude Code, Codex, Gemini CLI or Copilot CLI session.
 struct ClaudeSession: Identifiable, Equatable {
     /// `idle` and `ended` only arrive from the hook (a minute without input, a closed session); idle ends up as `done`.
     enum State: String { case working, waiting, done, idle, ended }
@@ -14,6 +61,7 @@ struct ClaudeSession: Identifiable, Equatable {
     var updated: Date
     /// Bundle id of the app Claude runs in.
     var app: String? = nil
+    var agent = CodingAgent.claude
 }
 
 struct CommandResult: Equatable {
@@ -56,11 +104,12 @@ nonisolated struct ListeningPort: Identifiable, Equatable {
 }
 
 enum DevEvent: Equatable {
-    case claude(state: ClaudeSession.State, project: String, session: String? = nil, app: String? = nil)
+    case claude(state: ClaudeSession.State, project: String, session: String? = nil, app: String? = nil,
+                agent: CodingAgent = .claude)
     case command(exit: Int, seconds: Int, cmd: String)
 }
 
-/// Claude Code hooks, shell command timings (both arrive as isola:// URLs), GitHub Actions runs via `gh`,
+/// Claude Code (and Codex, Gemini CLI, Copilot CLI) hooks, shell command timings (both arrive as isola:// URLs), GitHub Actions runs via `gh`,
 /// and listening dev-server ports. URLs never trigger actions: a Claude URL only stores which app it runs in. Only a
 /// click acts, by bringing that app forward or stopping a port's process.
 @Observable final class DevActivities {
@@ -101,8 +150,8 @@ enum DevEvent: Equatable {
 
     func apply(_ event: DevEvent) {
         switch event {
-        case let .claude(state, project, session, app):
-            let id = session ?? project
+        case let .claude(state, project, session, app, agent):
+            let id = (agent == .claude ? "" : agent.rawValue + ".") + (session ?? project)
             if state == .ended {
                 // Closed, cleared or resumed (which starts a new id): its row goes.
                 sessions.removeAll { $0.id == id }
@@ -119,12 +168,12 @@ enum DevEvent: Equatable {
             let app = app ?? old?.app
             sessions.removeAll { $0.id == id }
             sessions.append(ClaudeSession(id: id, project: project, state: state,
-                                          started: continues ? old!.started : .now, updated: .now, app: app))
+                                          started: continues ? old!.started : .now, updated: .now, app: app, agent: agent))
             sessions = Array(sessions.sorted { $0.updated > $1.updated }.prefix(8))
             switch state {
             case .working, .idle, .ended: break
-            case .waiting: postClaude(mark: .symbol("questionmark.circle.fill"), title: "Claude needs you", project: project, app: app, duration: 8)
-            case .done: postClaude(mark: .check, title: "Claude finished", project: project, app: app, duration: 5)
+            case .waiting: post(agent, mark: .symbol("questionmark.circle.fill"), title: "\(agent.name) needs you", project: project, app: app, duration: 8)
+            case .done: post(agent, mark: .check, title: "\(agent.name) finished", project: project, app: app, duration: 5)
             }
         case let .command(exit, seconds, cmd):
             lastCommand = CommandResult(cmd: cmd, exitCode: exit, seconds: seconds, date: .now)
@@ -137,9 +186,9 @@ enum DevEvent: Equatable {
         }
     }
 
-    private func postClaude(mark: PopupMark, title: String, project: String, app: String?, duration: TimeInterval) {
-        model.post(IslandActivity(id: "dev.claude", priority: 30, duration: duration,
-                                  kind: .message(symbol: "sparkle", title: title, subtitle: project), tint: .orange, mark: mark,
+    private func post(_ agent: CodingAgent, mark: PopupMark, title: String, project: String, app: String?, duration: TimeInterval) {
+        model.post(IslandActivity(id: "dev.\(agent.rawValue)", priority: 30, duration: duration,
+                                  kind: .message(symbol: agent.symbol, title: title, subtitle: project), tint: agent.tint, mark: mark,
                                   opens: app))
     }
 
@@ -168,13 +217,14 @@ enum DevEvent: Equatable {
         }
         if let token, token.isEmpty || value("token") != token { return nil }   // an empty token file must not match "token="
         switch host {
-        case "claude":
+        case "claude", "codex", "gemini", "copilot":
+            guard let agent = CodingAgent(rawValue: host) else { return nil }
             guard let state = value("state").flatMap(ClaudeSession.State.init(rawValue:)) else { return nil }
-            let project = value("project").flatMap { $0.isEmpty ? nil : $0 } ?? "Claude Code"
+            let project = value("project").flatMap { $0.isEmpty ? nil : $0 } ?? agent.product
             let app = value("app").flatMap { id in
                 !id.isEmpty && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || ".-".contains($0)) } ? id : nil
             }
-            return .claude(state: state, project: project, session: value("session").flatMap { $0.isEmpty ? nil : $0 }, app: app)
+            return .claude(state: state, project: project, session: value("session").flatMap { $0.isEmpty ? nil : $0 }, app: app, agent: agent)
         case "command":
             guard let exit = value("exit").flatMap({ Int($0) }),
                   let seconds = value("seconds").flatMap({ Int($0) }), seconds >= 0 else { return nil }
@@ -298,6 +348,34 @@ enum DevEvent: Equatable {
         let root: [String: Any] = ["hooks": ["UserPromptSubmit": entry("working"), "PostToolUse": entry("working"),
                                              "PostToolUseFailure": entry("working"), "Notification": waiting,
                                              "Stop": entry("done"), "SessionEnd": entry("ended")]]
+        let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        return data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+
+    static func hooksSnippet(_ agent: CodingAgent, scriptPath: String) -> String {
+        // Codex: Interrupt has no "done" after it. Gemini and Copilot use names of their own.
+        let events: [String: String]
+        switch agent {
+        case .claude: return claudeHooksSnippet(scriptPath: scriptPath)
+        case .codex: events = ["UserPromptSubmit": "working", "PostToolUse": "working", "PermissionRequest": "waiting",
+                               "Stop": "done", "Interrupt": "ended", "SessionEnd": "ended"]
+        case .gemini: events = ["BeforeAgent": "working", "AfterTool": "working", "Notification": "waiting",
+                                "AfterAgent": "done", "SessionEnd": "ended"]
+        case .copilot: events = ["userPromptSubmitted": "working", "postToolUse": "working", "postToolUseFailure": "working",
+                                 "notification": "waiting", "agentStop": "done", "sessionEnd": "ended"]
+        }
+        var hooks: [String: Any] = [:]
+        for (event, state) in events {
+            var hook = ["type": "command", "command": "/bin/zsh \(shellQuote(scriptPath)) \(agent.rawValue) \(state)"]
+            if agent == .copilot {   // no groups; the matcher is on the hook itself
+                if state == "waiting" { hook["matcher"] = "permission_prompt|elicitation_dialog" }
+                hooks[event] = [hook]
+            } else {
+                hooks[event] = [["hooks": [hook]]]
+            }
+        }
+        var root: [String: Any] = ["hooks": hooks]
+        if agent == .copilot { root["version"] = 1 }
         let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         return data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
     }

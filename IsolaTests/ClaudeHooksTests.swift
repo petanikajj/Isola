@@ -124,7 +124,7 @@ final class ClaudeHooksTests {
 
     @Test func reportsEveryStatus() throws {
         let missing = folder.appending(path: "none/settings.json")
-        #expect(ClaudeHooks.status(of: missing, snippet: snippet) == .noClaude)
+        #expect(ClaudeHooks.status(of: missing, snippet: snippet) == .notSetUp)
         #expect(throws: ClaudeHooks.Problem.notSaved) { try ClaudeHooks.turnOn(missing, snippet: snippet) }
         #expect(!FileManager.default.fileExists(atPath: missing.deletingLastPathComponent().path))
         #expect(status == .off)
@@ -193,6 +193,36 @@ final class ClaudeHooksTests {
         #expect(try mode(file) == permissions)
         #expect(try mode(backup) == permissions)
         #expect(try Data(contentsOf: backup) == Data(original.utf8))
+    }
+
+    @Test(arguments: [CodingAgent.codex, .gemini]) func otherAssistantsUseTheSameEditor(_ agent: CodingAgent) throws {
+        let snippet = DevActivities.hooksSnippet(agent, scriptPath: "/Applications/Isola.app/Contents/Resources/isola-hook")
+        try write(original)
+        try ClaudeHooks.turnOn(file, snippet: snippet)
+        #expect(ClaudeHooks.status(of: file, snippet: snippet) == .on)
+        #expect(try read().contains("\(agent.rawValue) waiting"))
+        #expect(try read().contains("say done"))
+        try ClaudeHooks.turnOff(file)
+        #expect(try read() == original)
+    }
+
+    @Test func copilotGetsItsOwnFile() throws {
+        let snippet = DevActivities.hooksSnippet(.copilot, scriptPath: "/x/isola-hook")
+        let url = folder.appending(path: ".copilot/hooks/isola.json")
+        var status: ClaudeHooks.Status { ClaudeHooks.ownFileStatus(of: url, snippet: snippet) }
+        #expect(status == .notSetUp)
+        #expect(throws: ClaudeHooks.Problem.notSaved) { try ClaudeHooks.writeOwnFile(url, snippet: snippet) }
+        #expect(try names().isEmpty)
+        try FileManager.default.createDirectory(at: folder.appending(path: ".copilot"), withIntermediateDirectories: true)
+        #expect(status == .off)
+        try ClaudeHooks.writeOwnFile(url, snippet: "{}")
+        #expect(status == .outdated)
+        try ClaudeHooks.writeOwnFile(url, snippet: snippet)
+        #expect(status == .on)
+        #expect(try mode(url) == 0o600)
+        try ClaudeHooks.removeOwnFile(url)
+        #expect(status == .off)
+        try ClaudeHooks.removeOwnFile(url)   // already gone
     }
 
     @Test func leavesNonAsciiAndSlashesUnescaped() throws {

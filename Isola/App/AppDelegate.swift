@@ -345,6 +345,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popup("received", "dot.radiowaves.left.and.right", .accent, .symbol("arrow.down.circle.fill")),
             popup("sent", "paperplane.fill", .accent, .check), popup("not sent", "paperplane.fill", .red, .cross),
             popup("claude done", "sparkle", .orange, .check), popup("claude waiting", "sparkle", .orange, .symbol("questionmark.circle.fill")),
+        ] + CodingAgent.allCases.dropFirst().flatMap { agent in [
+            popup("\(agent.name) done", agent.symbol, agent.tint, .check), popup("\(agent.name) waiting", agent.symbol, agent.tint, .symbol("questionmark.circle.fill")),
+        ] } + [
             popup("command", "terminal.fill", .white, .check), popup("ci failed", "hammer.fill", .white, .cross),
             popup("calendar", "calendar", .accent, .symbol("clock.fill")), popup("rain", "cloud.rain.fill", .accent, .symbol("umbrella.fill")),
             popup("stock", "chart.line.uptrend.xyaxis", .green, .symbol("arrow.up")),

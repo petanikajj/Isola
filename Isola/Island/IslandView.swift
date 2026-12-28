@@ -292,18 +292,7 @@ struct IslandView: View {
         } else if case let .device(event) = activity.kind {
             DeviceWingSymbol(event: event)
         } else {
-            PopupSymbol(symbol: symbol(of: activity), color: color(of: activity.tint), appPath: activity.appPath)
-        }
-    }
-
-    private func color(of tint: ActivityTint) -> Color {
-        switch tint {
-        case .white: .white
-        case .orange: .orange
-        case .green: .green
-        case .red: .red
-        case .yellow: .yellow
-        case .accent: .accentColor
+            PopupSymbol(symbol: symbol(of: activity), color: activity.tint.color, appPath: activity.appPath)
         }
     }
 
@@ -312,9 +301,9 @@ struct IslandView: View {
         case .nowPlaying:
             MediaPeekTrailing()
         case let .hud(_, value?, _):
-            LevelBar(value: value, color: color(of: activity.tint)).frame(width: 34, height: 5)
+            LevelBar(value: value, color: activity.tint.color).frame(width: 34, height: 5)
         case .hud, .message:
-            if let mark = activity.mark { PopupMarkView(mark: mark, color: color(of: activity.tint)) }
+            if let mark = activity.mark { PopupMarkView(mark: mark, color: activity.tint.color) }
         case let .device(event):
             DeviceWingBattery(event: event)
         }
@@ -425,10 +414,10 @@ struct IslandView: View {
     private func banner(_ activity: IslandActivity) -> some View {
         HStack(spacing: 5) {
             Image(systemName: symbol(of: activity)).font(.system(size: 11))
-                .foregroundStyle(color(of: activity.tint))
+                .foregroundStyle(activity.tint.color)
             switch activity.kind {
             case let .hud(_, value, label):
-                if let value { LevelBar(value: value, color: color(of: activity.tint)).frame(width: 34, height: 4) } else { Text(label).bannerText() }
+                if let value { LevelBar(value: value, color: activity.tint.color).frame(width: 34, height: 4) } else { Text(label).bannerText() }
             case let .message(_, title, _):
                 Text(title).bannerText()
             case let .device(event):
@@ -485,5 +474,21 @@ private struct BlurFade: ViewModifier {
             .opacity(opacity)
             .scaleEffect(scale, anchor: .top)
             .offset(x: offsetX)
+    }
+}
+
+extension ActivityTint {
+    var color: Color {
+        switch self {
+        case .white: .white
+        case .orange: .orange
+        case .mint: .mint
+        case .blue: .blue
+        case .purple: .purple
+        case .green: .green
+        case .red: .red
+        case .yellow: .yellow
+        case .accent: .accentColor
+        }
     }
 }

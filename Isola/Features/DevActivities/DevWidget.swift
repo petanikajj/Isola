@@ -1,5 +1,16 @@
 import SwiftUI
 
+extension CodingAgent {
+    var tint: ActivityTint {
+        switch self {
+        case .claude: .orange
+        case .codex: .mint
+        case .gemini: .blue
+        case .copilot: .purple
+        }
+    }
+}
+
 struct DevWidget: View {
     @Environment(DevActivities.self) private var dev
 
@@ -85,21 +96,21 @@ struct DevWidget: View {
     }
 
     @ViewBuilder private func claudeRow(_ s: ClaudeSession) -> some View {
-        let row = line(symbol: "sparkle", tint: .orange, s.project, trailing: Group {
+        let row = line(symbol: s.agent.symbol, tint: s.agent.tint.color, s.project, trailing: Group {
             switch s.state {
             case .working:
                 HStack(spacing: 3) {
                     ProgressView().controlSize(.mini).scaleEffect(0.6).frame(width: 8, height: 8)
                     Text(s.started, style: .timer).monospacedDigit().foregroundStyle(.white.opacity(0.6))
                 }
-            case .waiting: Text("needs you").foregroundStyle(.orange)
+            case .waiting: Text("needs you").foregroundStyle(s.agent.tint.color)
             case .done, .idle, .ended: Text("done").foregroundStyle(.green)
             }
         }.font(.system(size: 9)))
         if let app = s.app, DevActivities.isRunning(app) {
             Button { DevActivities.bringForward(app) } label: { row.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
-                .help("Open the app Claude runs in")
+                .help("Open the app \(s.agent.name) runs in")
         } else {
             row
         }
