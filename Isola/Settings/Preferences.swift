@@ -400,7 +400,7 @@ final class Preferences {
         checkForUpdates = defaults.object(forKey: "isola.checkForUpdates") as? Bool ?? true
         hoverDelay = min(max(defaults.object(forKey: "isola.hoverDelay") as? Double ?? 0.15, 0), 1)
         theme = defaults.string(forKey: "isola.theme").flatMap(IslandTheme.init) ?? .black
-        fullscreenBehavior = defaults.string(forKey: "isola.fullscreenBehavior").flatMap(FullscreenBehavior.init) ?? .hide
+        fullscreenBehavior = defaults.string(forKey: "isola.fullscreenBehavior").flatMap(FullscreenBehavior.init) ?? .show
         fullscreenAllowedBundleIDs = defaults.stringArray(forKey: "isola.fullscreenAllowedBundleIDs") ?? []
 
         if let raw = defaults.stringArray(forKey: "isola.enabledFeatures") {

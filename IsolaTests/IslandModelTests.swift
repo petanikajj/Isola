@@ -275,7 +275,7 @@ struct PreferencesTests {
         #expect(p.openOnHover && p.openOnClick)
         #expect(p.hoverDelay == 0.15)
         #expect(p.theme == .black)
-        #expect(p.fullscreenBehavior == .hide)
+        #expect(p.fullscreenBehavior == .show)
         #expect(p.fullscreenAllowedBundleIDs.isEmpty)
         #expect(p.enabledFeatures == Set(Feature.allCases.filter(\.enabledByDefault)))
         #expect(p.widgetOrder == Feature.allCases.filter(\.hasWidget))
